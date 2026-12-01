@@ -3105,8 +3105,10 @@ function diary(){
  if(done)h+=`<div class="exrow"><span class="exico">${ICO.lift}</span><div style="flex:1"><b>Strength</b><div class="muted">${done} ${done===1?'set':'sets'} done</div></div></div>`;
  if(!d.ex.length&&!done)h+='<div class="exrow muted">No exercise logged</div>';
  return h+`<button class="linkbtn" data-act="gowk">${d.ex.length||done?'Open workouts':'+ Log a workout'}</button></section>`+hsLastLine()}
-function hsLastLine(){const hs=day(date).hs;if(!hs)return'';const w=new Date(hs.t||hs.at);if(!isFinite(w))return'';
- return `<p class="muted stlast">Health last updated: ${w.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} at ${w.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}${hs.src==='manual'?' (typed in)':''}</p>`}
+/* App version: set at each release (keep in step with the sw.js cache name). Shows which version this phone is running. */
+const APP_VER='v24',APP_RELEASED='2026-12-01T22:58';
+function hsLastLine(){const w=new Date(APP_RELEASED);
+ return `<p class="muted stlast">Tally ${APP_VER} · released ${w.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} at ${w.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</p>`}
 
 const LIB=('Bench Press|chest|triceps,shoulders;Incline Dumbbell Press|chest|shoulders,triceps;Push-up|chest|triceps;Cable Fly|chest|;Overhead Press|shoulders|triceps;Lateral Raise|shoulders|;Face Pull|shoulders|traps;Barbell Curl|biceps|forearms;Hammer Curl|biceps|forearms;Tricep Pushdown|triceps|;Skull Crusher|triceps|;Pull-up|back|biceps;Lat Pulldown|back|biceps;Barbell Row|back|biceps,lowerback;Seated Cable Row|back|biceps,traps;Deadlift|hamstrings|glutes,lowerback,back,adductors;Romanian Deadlift|hamstrings|glutes,lowerback;Back Squat|quads|glutes,adductors;Leg Press|quads|glutes,adductors;Lunge|quads|glutes,adductors;Leg Extension|quads|;Leg Curl|hamstrings|;Hip Thrust|glutes|hamstrings;Calf Raise|calves|;Shrug|traps|forearms;Plank|abs|obliques;Crunch|abs|;Hanging Leg Raise|abs|obliques;Back Extension|lowerback|glutes;Wrist Curl|forearms|').split(';').map(s=>{const[n,p,q]=s.split('|');return{n,p,q:q?q.split(','):[]}});
 const LN={chest:'Chest',shoulders:'Shoulders',biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',abs:'Abs',obliques:'Obliques',adductors:'Inner thighs',quads:'Quads',calves:'Calves',traps:'Traps',back:'Back',lowerback:'Lower back',glutes:'Glutes',hamstrings:'Hamstrings'};
