@@ -778,29 +778,46 @@ function localSug(q,f){const out=[],seen=new Set();
   out.push(sg?{name:x.name,per:{cal:ps.cal*100/sg,p:ps.p*100/sg,c:ps.c*100/sg,f:ps.f*100/sg},srv:sg,st:x.st||'',src:'Recent'}:{name:x.name,per:ps,srv:0,st:'',src:'Recent',perServing:1})}});
  return out.map(x=>[matchScore(x.name,q),x]).filter(a=>a[0]>=0).sort((a,b)=>b[0]-a[0]).slice(0,4).map(a=>a[1])}
 const SUGC={},offHits=[];let sugT=0,sugN=0,sugCtl=null;
-function getJSON(u,ctl){const t=setTimeout(()=>ctl.abort(),10000);return fetch(u,{signal:ctl.signal}).then(r=>{clearTimeout(t);if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}return r.json()})}
+function getJSON(u,parent,ms){const c=new AbortController(),stop=()=>c.abort();parent.signal.addEventListener('abort',stop);const t=setTimeout(stop,ms||10000);
+ return fetch(u,{signal:c.signal}).then(r=>{if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}return r.json()}).finally(()=>{clearTimeout(t);parent.signal.removeEventListener('abort',stop)})}
+const offFix=x=>{const t=v=>typeof v==='string'?v:v&&typeof v==='object'?(v.en||v.main||Object.values(v).find(y=>typeof y==='string')||''):'';
+ const br=(Array.isArray(x.brands)?x.brands:String(t(x.brands)).split(',')).map(b=>String(b).replace(/^[a-z]{2}:/,'').trim()).filter(Boolean).map(b=>b===b.toLowerCase()?b.replace(/\b\w/g,c=>c.toUpperCase()):b);
+ const un=v=>String(v).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#0?39;/g,"'").trim(),pn=un(t(x.product_name)||t(x.product_name_en)),b0=br.length?un(br[0]):'';
+ return Object.assign({},x,{product_name:pn,brands:b0&&!normQ(pn).includes(normQ(b0))?b0:''})};
+const NUTC={};
+/* Open Food Facts: names from Search-a-licious (the old cgi search is blocked for web apps), then nutrition per barcode */
+async function offSearch(q,ctl){
+ const j=await getJSON('https://search.openfoodfacts.org/search?q='+encodeURIComponent(q)+'&page_size=24&fields=code,product_name,product_name_en,brands',ctl,6000);
+ const seen=new Set(),top=(j.hits||[]).map(offFix).filter(x=>x.code&&x.product_name).map(x=>[matchScore(x.product_name,q),x]).filter(a=>a[0]>=0).sort((a,b)=>b[0]-a[0])
+  .map(a=>a[1]).filter(x=>{const k=normQ(x.brands.split(',')[0]+' '+x.product_name);if(seen.has(k))return false;seen.add(k);return true}).slice(0,4);
+ const got=await Promise.allSettled(top.map(x=>NUTC[x.code]?Promise.resolve(Object.assign({},NUTC[x.code],x)):getJSON('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(x.code)+'.json?fields=nutriments,serving_quantity,serving_size',ctl,6000).then(r=>{const p=(r&&r.product)||{};NUTC[x.code]=p;return Object.assign({},p,x)})));
+ if(ctl.signal.aborted)throw new Error('aborted');
+ return got.filter(g=>g.status==='fulfilled').map(g=>g.value).filter(x=>x.nutriments&&(x.nutriments['energy-kcal_100g']!=null||x.nutriments.energy_100g!=null))}
+const fdcSearch=(q,ctl)=>getJSON('https://api.nal.usda.gov/fdc/v1/foods/search?pageSize=8&query='+encodeURIComponent(q)+'&api_key='+fdcKey(),ctl,10000).then(j=>(j.foods||[]).map(fdcMap))
 const sugGet=(q,typing)=>SUGC[q+'|f']||(typing?SUGC[q+'|o']:null);
 async function dbSearch(q,typing){
  const hit=sugGet(q,typing);if(hit)return hit;
  if(sugCtl)try{sugCtl.abort()}catch(e){}const ctl=sugCtl=new AbortController();
  const now=Date.now();while(offHits.length&&now-offHits[0]>60000)offHits.shift();
  const useOff=offHits.length<8,useFdc=!typing||!!S.fdcKey;if(useOff)offHits.push(now);
- const[a,b]=await Promise.allSettled([useOff?getJSON('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=8&fields=product_name,brands,nutriments,serving_quantity,serving_size&search_terms='+encodeURIComponent(q),ctl):Promise.reject(new Error('skip')),
-  useFdc?getJSON('https://api.nal.usda.gov/fdc/v1/foods/search?pageSize=8&query='+encodeURIComponent(q)+'&api_key='+fdcKey(),ctl):Promise.reject(new Error('skip'))]);
+ let[a,b]=await Promise.allSettled([useOff?offSearch(q,ctl):Promise.reject(new Error('skip')),useFdc?fdcSearch(q,ctl):Promise.reject(new Error('skip'))]);
  if(ctl.signal.aborted)return null;
- const A=a.status==='fulfilled'?(a.value.products||[]).filter(x=>x.product_name&&x.nutriments).map(offMap):[],B=b.status==='fulfilled'?(b.value.foods||[]).map(fdcMap):[];
+ let fellBack=false;
+ if(!useFdc&&(a.status==='rejected'||!a.value.length)){fellBack=true;[b]=await Promise.allSettled([fdcSearch(q,ctl)]);if(ctl.signal.aborted)return null}
+ const usedFdc=useFdc||fellBack,A=a.status==='fulfilled'?a.value.map(x=>Object.assign(offMap(x),{rk:x.product_name})):[],B=b.status==='fulfilled'?b.value:[];
  const items=A.concat(B).filter(x=>x.name&&(x.per.cal>0||x.per.p>0));
  let note='';
- if(useOff&&a.status==='rejected'&&(!useFdc||b.status==='rejected'))note='Couldn’t reach the food databases. Check your connection.';
- else if(!useOff)note='Pausing the food database for a moment (too many searches in a minute).';
- else if(useFdc&&b.status==='rejected')note='USDA didn’t answer (the demo key may be rate-limited; add a free key under Goals).';
- else if(typing&&!S.fdcKey)note='Tap Search to include USDA results too.';
- const r={items,note};if(useOff&&a.status==='fulfilled'&&(!useFdc||b.status==='fulfilled'))SUGC[q+(useFdc?'|f':'|o')]=r;return r}
+ if((!useOff||a.status==='rejected')&&(!usedFdc||b.status==='rejected'))note=useOff?'Couldn’t reach the food databases just now. Try again in a moment, or tap Search.':'Pausing the food database for a moment (too many searches in a minute).';
+ else if(!useOff)note='Pausing Open Food Facts for a moment (too many searches in a minute).';
+ else if(a.status==='rejected'&&!items.length)note='Open Food Facts didn’t answer just now and USDA found nothing. Try again in a moment.';
+ else if(usedFdc&&b.status==='rejected'&&b.reason&&b.reason.status===429)note='USDA is limiting the shared demo key. Add a free key under Goals.';
+ else if(!usedFdc)note='Tap Search to include USDA results too.';
+ const r={items,note};if(useOff&&a.status==='fulfilled'&&a.value.length&&(!usedFdc||b.status==='fulfilled'))SUGC[q+(usedFdc?'|f':'|o')]=r;return r}
 function showSug(q,loc,db,busy){const res=document.getElementById('sres');if(!res)return;
- const seen=new Set(loc.map(x=>normQ(x.name))),ranked=(db?db.items:[]).filter(x=>{const k=normQ(x.name);if(seen.has(k))return false;seen.add(k);return true}).map(x=>[matchScore(x.name,q),x]).sort((a,b)=>b[0]-a[0]).slice(0,8).map(a=>a[1]);
+ const seen=new Set(loc.map(x=>normQ(x.name))),ranked=(db?db.items:[]).filter(x=>{const k=normQ(x.name);if(seen.has(k))return false;seen.add(k);return true}).map(x=>[matchScore(x.rk||x.name,q),x]).sort((a,b)=>b[0]-a[0]).slice(0,8).map(a=>a[1]);
  sRes=loc.concat(ranked);
  const row=(x,i)=>`<button type="button" class="sug" data-act="pick" data-i="${i}"><span>${esc(x.name)}</span><small>${Math.round(x.per.cal)} kcal ${x.perServing?'per serving':'per 100 g'} · P ${Math.round(x.per.p)} C ${Math.round(x.per.c)} F ${Math.round(x.per.f)} · ${x.src}</small></button>`;
- res.innerHTML=(sRes.length?'<div class="sugs">'+sRes.map(row).join('')+'</div>':'')+(busy?'<p class="muted" style="margin:6px 0 0">Searching the food databases…</p>':db&&db.note?`<p class="muted" style="margin:6px 0 0">${db.note}</p>`:'')+(!busy&&db&&!sRes.length?'<p class="muted" style="margin:6px 0 0">No matches. Try a simpler name.</p>':'')}
+ res.innerHTML=(sRes.length?'<div class="sugs">'+sRes.map(row).join('')+'</div>':'')+(busy?'<p class="muted" style="margin:6px 0 0">Searching the food databases…</p>':db&&db.note?`<p class="muted" style="margin:6px 0 0">${db.note}</p>`:'')+(!busy&&db&&!db.note&&!sRes.length?'<p class="muted" style="margin:6px 0 0">No matches. Try a simpler name.</p>':'')}
 function suggest(){const f=fq(),res=document.getElementById('sres');if(!f||!res||!f.q)return;const q=normQ(f.q.value),my=++sugN;clearTimeout(sugT);
  if(q.length<2){if(sugCtl)try{sugCtl.abort()}catch(e){}sRes=[];res.innerHTML='';return}
  const loc=localSug(q,f);
