@@ -118,6 +118,7 @@ nav button[aria-current="page"]{color:var(--accent);font-weight:700}
 #wsheet{position:fixed;inset:0;z-index:27;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}
 .wstep{display:flex;align-items:center;justify-content:center;gap:12px}.wstep>button{width:52px;height:52px;border-radius:26px;padding:0;font-size:26px;background:var(--raise);border:0}.wvals{display:flex;align-items:baseline;gap:6px}.wvals input{width:132px;text-align:center;font:700 34px "Bricolage Grotesque",system-ui,sans-serif;padding:6px}.wvals input#wst,.wvals input#wstl{width:64px}.wvals span{color:var(--muted)}
 .wunits{display:flex;gap:6px;justify-content:center}.wunits button{min-height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--raise);color:var(--muted);font-size:13px;font-weight:700}.wunits button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.spencer{display:block;margin:4px auto 0;min-height:44px;padding:0 22px;border-radius:999px;font-weight:700}
 .bkprev{background:var(--raise);border-radius:14px;padding:12px 14px}
 .bcbtn{width:44px;flex:none;padding:0;display:grid;place-items:center;color:var(--accent)}
 .sugs{display:flex;flex-direction:column;background:var(--raise);border-radius:14px;overflow:hidden;margin-top:2px}
@@ -3046,7 +3047,7 @@ const fmtK=v=>Math.round(v).toLocaleString('en-GB');
 function miniRing(v,goal,col,name){const c=2*Math.PI*26,p=goal>0?Math.min(1,v/goal):0,left=Math.round(goal-v);
  return `<div><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--track)" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c*(1-p)).toFixed(1)}"/></svg><b>${Math.round(v)} g</b><small>${name} · ${left>=0?left+' left':'<span class="over">'+(-left)+' over</span>'}</small></div>`}
 
-let EXP={};
+let EXP={},spencer=false;
 function diary(){
  const t=totals(date),g=S.goal,d=day(date),budget=g.cal+t.burn,left=Math.round(budget-t.cal);
  const C=2*Math.PI*58,pct=budget>0?Math.min(1,t.cal/budget):0,now=date===today()?autoMeal():'';
@@ -3069,7 +3070,7 @@ function diary(){
  d.ex.forEach(x=>h+=`<div class="exrow"><span class="exico">${ICO.run}</span><div style="flex:1;min-width:0"><b>${esc(x.name)}</b><div class="muted">${x.min} min</div></div><span class="g">+${fmtK(x.cal)} kcal</span></div>`);
  if(done)h+=`<div class="exrow"><span class="exico">${ICO.lift}</span><div style="flex:1"><b>Strength</b><div class="muted">${done} ${done===1?'set':'sets'} done</div></div></div>`;
  if(!d.ex.length&&!done)h+='<div class="exrow muted">No exercise logged</div>';
- return h+`<button class="linkbtn" data-act="gowk">${d.ex.length||done?'Open workouts':'+ Log a workout'}</button></section>`}
+ return h+`<button class="linkbtn" data-act="gowk">${d.ex.length||done?'Open workouts':'+ Log a workout'}</button></section><button class="spencer" data-act="spencer" aria-live="polite">${spencer?'Spencer smells':'Spencer'}</button>`}
 
 const LIB=('Bench Press|chest|triceps,shoulders;Incline Dumbbell Press|chest|shoulders,triceps;Push-up|chest|triceps;Cable Fly|chest|;Overhead Press|shoulders|triceps;Lateral Raise|shoulders|;Face Pull|shoulders|traps;Barbell Curl|biceps|forearms;Hammer Curl|biceps|forearms;Tricep Pushdown|triceps|;Skull Crusher|triceps|;Pull-up|back|biceps;Lat Pulldown|back|biceps;Barbell Row|back|biceps,lowerback;Seated Cable Row|back|biceps,traps;Deadlift|hamstrings|glutes,lowerback,back;Romanian Deadlift|hamstrings|glutes,lowerback;Back Squat|quads|glutes;Leg Press|quads|glutes;Lunge|quads|glutes;Leg Extension|quads|;Leg Curl|hamstrings|;Hip Thrust|glutes|hamstrings;Calf Raise|calves|;Shrug|traps|forearms;Plank|abs|;Crunch|abs|;Hanging Leg Raise|abs|;Back Extension|lowerback|glutes;Wrist Curl|forearms|').split(';').map(s=>{const[n,p,q]=s.split('|');return{n,p,q:q?q.split(','):[]}});
 const LN={chest:'Chest',shoulders:'Shoulders',biceps:'Biceps',triceps:'Triceps',forearms:'Forearms',abs:'Abs',quads:'Quads',calves:'Calves',traps:'Traps',back:'Back',lowerback:'Lower back',glutes:'Glutes',hamstrings:'Hamstrings'};
@@ -3682,6 +3683,7 @@ document.addEventListener('click',e=>{
   case'favf':{const x=day(date).food.find(x=>String(x.id)===d.id);if(x){toast(toggleFav(x)?'Saved to Favourites: '+x.name:'Removed from Favourites');save();render()}break}
   case'qadd':quickAdd();break;
   case'copyy':copyYesterday(d.meal);break;
+  case'spencer':spencer=!spencer;b.textContent=spencer?'Spencer smells':'Spencer';break;
   case'gowk':view='workouts';wk='log';render();window.scrollTo(0,0);break;
   case'cancel':openMeal=null;render();break;
   case'scan':startScan();break;
