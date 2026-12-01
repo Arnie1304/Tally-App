@@ -102,6 +102,10 @@ nav button[aria-current="page"]{color:var(--accent);font-weight:700}
 #scan[hidden]{display:none}
 #scan video{width:100%;max-width:560px;border-radius:var(--r);background:#000;aspect-ratio:4/3;object-fit:cover}
 .bc{display:flex;gap:8px}.bc input{flex:1;min-width:0}
+.bcbtn{width:44px;flex:none;padding:0;display:grid;place-items:center;color:var(--accent)}
+.sugs{display:flex;flex-direction:column;background:var(--raise);border-radius:14px;overflow:hidden;margin-top:2px}
+.sug{width:100%;border:0;border-radius:0;background:none;text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:1px;min-height:52px}
+.sug+.sug{border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}.sug span{font-weight:500}.sug small{font-size:12px;color:var(--muted)}
 .big{font-size:15px;margin:4px 0 8px}.big .num{font-size:34px;font-weight:700}
 .split{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;background:var(--track)}.split i{display:block;height:100%}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:14px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.legend small{color:var(--muted)}
@@ -182,7 +186,7 @@ function diary(){
    h+='<div class="mbody">';
    items.forEach(x=>h+=`<div class="item"><div class="grow" data-act="editf" data-id="${x.id}" role="button" tabindex="0" aria-label="Change servings for ${esc(x.name)}"><div>${esc(x.name)}</div><div class="muted">${x.sv?svTxt(x.sv,x.sg)+' · ':''}${Math.round(x.cal)} kcal · P ${r1(x.p)} C ${r1(x.c)} F ${r1(x.f)}</div></div><button class="x" data-act="delf" data-id="${x.id}" aria-label="Remove ${esc(x.name)}">×</button></div>`);
    if(openMeal===m){
-    h+=`<form data-form="food" data-meal="${m}">${quickChips()}<input type="hidden" name="code"><div class="full muted" id="bcstatus" role="status"></div><label class="full">Search by name<span class="bc"><input name="q" placeholder="e.g. banana"><button type="button" data-act="search">Search</button></span></label><div class="full" id="sres"></div><label class="full">Food<input name="name" required maxlength="60" placeholder="Greek yogurt"></label>${srvFields()}
+    h+=`<form data-form="food" data-meal="${m}">${quickChips()}<input type="hidden" name="code"><div class="full muted" id="bcstatus" role="status"></div><label class="full">Search by name<span class="bc"><input name="q" placeholder="e.g. banana" autocomplete="off"><button type="button" data-act="search">Search</button><button type="button" class="bcbtn" data-act="mscan" aria-label="Scan a barcode">${ICO.scan}</button></span></label><div class="full" id="sres"></div><label class="full">Food<input name="name" required maxlength="60" placeholder="Greek yogurt"></label>${srvFields()}
     <label>Calories<input name="cal" type="number" min="0" step="any" inputmode="decimal" required></label><label>Protein g<input name="p" type="number" min="0" step="any" inputmode="decimal"></label><label>Carbs g<input name="c" type="number" min="0" step="any" inputmode="decimal"></label><label>Fat g<input name="f" type="number" min="0" step="any" inputmode="decimal"></label>
     <button class="primary" type="submit" style="grid-column:span 2">Add food</button><button type="button" data-act="cancel">Cancel</button></form>`;
    } else h+=`<button class="add" data-act="open" data-meal="${m}">+ Add food</button>`;
@@ -632,6 +636,7 @@ document.addEventListener('click',e=>{
   case'gowk':view='workouts';wk='log';render();window.scrollTo(0,0);break;
   case'cancel':openMeal=null;render();break;
   case'scan':startScan();break;
+  case'mscan':quick=true;startScan();break;
   case'photo':stopScan();document.getElementById('pic').click();break;
   case'stopscan':quick=false;stopScan();break;
   case'lookup':lookup();break;
@@ -744,7 +749,7 @@ function toast(t){const el=document.getElementById('toast');el.innerHTML=`<span>
 function autoAdd(f,auto){if(!auto||!f.name.value||f.cal.value==='')return;mealPick(f)}
 let SH={};
 function mealPick(f){const sg=num(f.sg&&f.sg.value)||100,p=JSON.parse(f.dataset.per100||'null');let base;if(p)base={cal:p.cal*sg/100,p:p.p*sg/100,c:p.c*sg/100,f:p.f*sg/100};else{const sv=num(f.sv&&f.sv.value)||1;base={cal:num(f.cal.value)/sv,p:num(f.p.value)/sv,c:num(f.c.value)/sv,f:num(f.f.value)/sv}}
- sheet({mode:'add',title:'Add to which meal?',name:f.name.value,sv:num(f.sv&&f.sv.value)||1,sg,st:f.dataset.nosrv?'100 g (no serving size listed)':f.dataset.st,base,sel:autoMeal()})}
+ sheet({mode:'add',title:'Add to which meal?',name:f.name.value,sv:num(f.sv&&f.sv.value)||1,sg,st:f.dataset.nosrv?'100 g (no serving size listed)':f.dataset.st,base,sel:(f.dataset.form==='food'&&f.dataset.meal)||autoMeal()})}
 function editFood(id){const x=day(date).food.find(x=>String(x.id)===String(id));if(!x)return;const sv=x.sv||1;
  sheet({mode:'edit',id:x.id,title:'Change servings',name:x.name,sv,sg:x.sg||null,st:x.st||'',base:{cal:x.cal/sv,p:x.p/sv,c:x.c/sv,f:x.f/sv},sel:x.meal})}
 function sheet(o){SH=o;const el=document.getElementById('mpick');
@@ -760,17 +765,55 @@ const timed=u=>{const c=new AbortController();setTimeout(()=>c.abort(),10000);re
 const fdcKey=()=>encodeURIComponent(S.fdcKey||'DEMO_KEY');
 const offMap=x=>{const n=x.nutriments||{};return{name:[(x.brands||'').split(',')[0],x.product_name].filter(Boolean).join(' '),per:{cal:n['energy-kcal_100g']??(n.energy_100g||0)/4.184,p:n.proteins_100g||0,c:n.carbohydrates_100g||0,f:n.fat_100g||0},srv:Number(x.serving_quantity)||0,st:x.serving_size||'',src:'Open Food Facts'}};
 const fdcMap=x=>{const g=id=>{const n=(x.foodNutrients||[]).find(n=>n.nutrientId===id);return n?n.value:0};return{name:[x.brandName||x.brandOwner,x.description].filter(Boolean).join(' '),per:{cal:g(1008),p:g(1003),c:g(1005),f:g(1004)},srv:/^(g|grm|ml|mlt)$/i.test(x.servingSizeUnit||'')?Number(x.servingSize)||0:0,st:x.householdServingFullText?x.householdServingFullText+(/^(g|grm|ml|mlt)$/i.test(x.servingSizeUnit||'')&&x.servingSize?' ('+r1(x.servingSize)+' g)':''):'',src:'USDA'}};
+/* Food search: instant matches from your own foods, database matches after a short pause, closest first */
+const normQ=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+function matchScore(name,q){const n=normQ(name),w=q.split(' ').filter(Boolean);if(!w.length)return -1;
+ const nw=n.split(' ');let s=0,hit=0;w.forEach(x=>{if(nw.some(y=>y.startsWith(x))){s+=12;hit++}else if(n.includes(x)){s+=5;hit++}});
+ if(!hit)return -1;if(hit<w.length)s-=20;if(n===q)s+=100;else if(n.startsWith(q))s+=40;else if(n.includes(q))s+=15;
+ return s-Math.min(25,n.length/4)}
+function localSug(q,f){const out=[],seen=new Set();
+ Object.values(S.codes||{}).forEach(c=>{if(!c||!c.name||!c.per100)return;const k=normQ(c.name);if(seen.has(k))return;seen.add(k);out.push({name:c.name,per:c.per100,srv:c.srv||0,st:c.st||'',src:'Saved barcode'})});
+ Object.keys(S.days).sort().reverse().forEach(d=>{const F=S.days[d].food||[];for(let i=F.length-1;i>=0;i--){const x=F[i],k=normQ(x.name);if(!k||seen.has(k))continue;seen.add(k);
+  const sv=x.sv||1,ps={cal:x.cal/sv,p:x.p/sv,c:x.c/sv,f:x.f/sv},sg=x.sg||0;
+  out.push(sg?{name:x.name,per:{cal:ps.cal*100/sg,p:ps.p*100/sg,c:ps.c*100/sg,f:ps.f*100/sg},srv:sg,st:x.st||'',src:'Recent'}:{name:x.name,per:ps,srv:0,st:'',src:'Recent',perServing:1})}});
+ return out.map(x=>[matchScore(x.name,q),x]).filter(a=>a[0]>=0).sort((a,b)=>b[0]-a[0]).slice(0,4).map(a=>a[1])}
+const SUGC={},offHits=[];let sugT=0,sugN=0,sugCtl=null;
+function getJSON(u,ctl){const t=setTimeout(()=>ctl.abort(),10000);return fetch(u,{signal:ctl.signal}).then(r=>{clearTimeout(t);if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}return r.json()})}
+const sugGet=(q,typing)=>SUGC[q+'|f']||(typing?SUGC[q+'|o']:null);
+async function dbSearch(q,typing){
+ const hit=sugGet(q,typing);if(hit)return hit;
+ if(sugCtl)try{sugCtl.abort()}catch(e){}const ctl=sugCtl=new AbortController();
+ const now=Date.now();while(offHits.length&&now-offHits[0]>60000)offHits.shift();
+ const useOff=offHits.length<8,useFdc=!typing||!!S.fdcKey;if(useOff)offHits.push(now);
+ const[a,b]=await Promise.allSettled([useOff?getJSON('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=8&fields=product_name,brands,nutriments,serving_quantity,serving_size&search_terms='+encodeURIComponent(q),ctl):Promise.reject(new Error('skip')),
+  useFdc?getJSON('https://api.nal.usda.gov/fdc/v1/foods/search?pageSize=8&query='+encodeURIComponent(q)+'&api_key='+fdcKey(),ctl):Promise.reject(new Error('skip'))]);
+ if(ctl.signal.aborted)return null;
+ const A=a.status==='fulfilled'?(a.value.products||[]).filter(x=>x.product_name&&x.nutriments).map(offMap):[],B=b.status==='fulfilled'?(b.value.foods||[]).map(fdcMap):[];
+ const items=A.concat(B).filter(x=>x.name&&(x.per.cal>0||x.per.p>0));
+ let note='';
+ if(useOff&&a.status==='rejected'&&(!useFdc||b.status==='rejected'))note='Couldn’t reach the food databases. Check your connection.';
+ else if(!useOff)note='Pausing the food database for a moment (too many searches in a minute).';
+ else if(useFdc&&b.status==='rejected')note='USDA didn’t answer (the demo key may be rate-limited; add a free key under Goals).';
+ else if(typing&&!S.fdcKey)note='Tap Search to include USDA results too.';
+ const r={items,note};if(useOff&&a.status==='fulfilled'&&(!useFdc||b.status==='fulfilled'))SUGC[q+(useFdc?'|f':'|o')]=r;return r}
+function showSug(q,loc,db,busy){const res=document.getElementById('sres');if(!res)return;
+ const seen=new Set(loc.map(x=>normQ(x.name))),ranked=(db?db.items:[]).filter(x=>{const k=normQ(x.name);if(seen.has(k))return false;seen.add(k);return true}).map(x=>[matchScore(x.name,q),x]).sort((a,b)=>b[0]-a[0]).slice(0,8).map(a=>a[1]);
+ sRes=loc.concat(ranked);
+ const row=(x,i)=>`<button type="button" class="sug" data-act="pick" data-i="${i}"><span>${esc(x.name)}</span><small>${Math.round(x.per.cal)} kcal ${x.perServing?'per serving':'per 100 g'} · P ${Math.round(x.per.p)} C ${Math.round(x.per.c)} F ${Math.round(x.per.f)} · ${x.src}</small></button>`;
+ res.innerHTML=(sRes.length?'<div class="sugs">'+sRes.map(row).join('')+'</div>':'')+(busy?'<p class="muted" style="margin:6px 0 0">Searching the food databases…</p>':db&&db.note?`<p class="muted" style="margin:6px 0 0">${db.note}</p>`:'')+(!busy&&db&&!sRes.length?'<p class="muted" style="margin:6px 0 0">No matches. Try a simpler name.</p>':'')}
+function suggest(){const f=fq(),res=document.getElementById('sres');if(!f||!res||!f.q)return;const q=normQ(f.q.value),my=++sugN;clearTimeout(sugT);
+ if(q.length<2){if(sugCtl)try{sugCtl.abort()}catch(e){}sRes=[];res.innerHTML='';return}
+ const loc=localSug(q,f);
+ if(q.length<3){showSug(q,loc,null,false);return}
+ const hit=sugGet(q,true);if(hit){showSug(q,loc,hit,false);return}
+ showSug(q,loc,null,true);
+ sugT=setTimeout(async()=>{const db=await dbSearch(q,true);if(my===sugN&&db)showSug(q,loc,db,false)},700)}
 async function searchFood(){
- const f=fq(),res=document.getElementById('sres');if(!f||!res)return;const q=f.q.value.trim();
+ const f=fq(),res=document.getElementById('sres');if(!f||!res)return;const q=normQ(f.q.value);clearTimeout(sugT);const my=++sugN;
  if(!q){res.innerHTML='<p class="muted">Type a food name first.</p>';return}
- res.innerHTML='<p class="muted">Searching both databases…</p>';
- const[a,b]=await Promise.allSettled([timed('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=6&fields=product_name,brands,nutriments,serving_quantity,serving_size&search_terms='+encodeURIComponent(q)),timed('https://api.nal.usda.gov/fdc/v1/foods/search?pageSize=6&query='+encodeURIComponent(q)+'&api_key='+fdcKey())]);
- if(a.status==='rejected'&&b.status==='rejected'){res.innerHTML='<p class="muted">Couldn’t reach the food databases from this page. Name search needs the self-hosted copy of the app.</p>';return}
- const A=a.status==='fulfilled'?(a.value.products||[]).filter(x=>x.product_name&&x.nutriments).map(offMap):[],B=b.status==='fulfilled'?(b.value.foods||[]).map(fdcMap):[],out=[];
- for(let i=0;i<6;i++){if(B[i])out.push(B[i]);if(A[i])out.push(A[i])}
- sRes=out.filter(x=>x.per.cal>0||x.per.p>0);
- const note=b.status==='rejected'?'<p class="muted">USDA didn’t answer (the demo key may be rate-limited; add a free key under Goals).</p>':a.status==='rejected'?'<p class="muted">Open Food Facts didn’t answer.</p>':'';
- res.innerHTML=note+(sRes.length?sRes.map((x,i)=>`<button type="button" data-act="pick" data-i="${i}" style="width:100%;text-align:left;margin-top:6px"><div>${esc(x.name)}</div><div class="muted">${Math.round(x.per.cal)} kcal per 100 g · P ${Math.round(x.per.p)} C ${Math.round(x.per.c)} F ${Math.round(x.per.f)} · ${x.src}</div></button>`).join(''):'<p class="muted">No matches. Try a simpler name.</p>')}
+ const loc=localSug(q,f);showSug(q,loc,null,true);
+ const db=await dbSearch(q,false);if(my===sugN&&db)showSug(q,loc,db,false)}
+document.addEventListener('input',e=>{const t=e.target,f=t.form;if(t.name==='q'&&f&&(f.dataset.form==='food'||f.dataset.form==='ring'))suggest()});
 async function lookup(code,auto){
  const f=fq();if(!f)return;code=String(code||(f.code&&f.code.value)||'').replace(/\D/g,'');
  if(!code){say('Enter a barcode number first.');return}
@@ -796,7 +839,7 @@ function recipes(){
  R.forEach(r=>{const t=recTot(r);h+=`<div class="item"><div class="grow"><div><b>${esc(r.name)}</b></div><div class="muted">${Math.round(t.cal)} kcal per serving · P ${Math.round(t.p)} C ${Math.round(t.c)} F ${Math.round(t.f)}</div></div><input id="rs-${r.id}" type="number" min="0.25" step="any" value="1" style="width:64px" aria-label="Servings to log"><button class="primary" data-act="logrec" data-id="${r.id}" style="min-height:40px">Log</button><button class="x" data-act="delrec" data-id="${r.id}" aria-label="Delete ${esc(r.name)}">×</button></div>`});
  h+=`<p class="muted" style="margin:8px 0 0">Log adds the servings to the meal that fits the time of day.</p></section><section class="card"><h2 style="font-size:17px">Build a recipe</h2><div class="rgrid"><label>Name<input id="rcname" maxlength="50" placeholder="Chicken curry" value="${esc(dr.name)}"></label><label>Makes (servings)<input id="rcserv" type="number" min="1" step="any" value="${dr.servings}"></label></div>`;
  dr.items.forEach((it,i)=>h+=`<div class="item"><div class="grow"><div>${esc(it.name)}</div><div class="muted">${it.g} g · ${Math.round(it.cal)} kcal</div></div><button class="x" data-act="rmring" data-i="${i}" aria-label="Remove">×</button></div>`);
- return h+`<form data-form="ring"><div class="full muted">Add an ingredient</div><label class="full">Search by name<span class="bc"><input name="q" placeholder="e.g. chicken breast"><button type="button" data-act="search">Search</button></span></label><div class="full" id="sres"></div><label class="full">Ingredient<input name="name" required maxlength="60"></label>${srvFields()}<label>Calories<input name="cal" type="number" min="0" step="any" required></label><label>Protein g<input name="p" type="number" min="0" step="any"></label><label>Carbs g<input name="c" type="number" min="0" step="any"></label><label>Fat g<input name="f" type="number" min="0" step="any"></label><button class="full" type="submit">Add ingredient</button></form><button class="primary" data-act="saverec" style="width:100%;margin-top:12px">Save recipe</button></section>`}
+ return h+`<form data-form="ring"><div class="full muted">Add an ingredient</div><label class="full">Search by name<span class="bc"><input name="q" placeholder="e.g. chicken breast" autocomplete="off"><button type="button" data-act="search">Search</button></span></label><div class="full" id="sres"></div><label class="full">Ingredient<input name="name" required maxlength="60"></label>${srvFields()}<label>Calories<input name="cal" type="number" min="0" step="any" required></label><label>Protein g<input name="p" type="number" min="0" step="any"></label><label>Carbs g<input name="c" type="number" min="0" step="any"></label><label>Fat g<input name="f" type="number" min="0" step="any"></label><button class="full" type="submit">Add ingredient</button></form><button class="primary" data-act="saverec" style="width:100%;margin-top:12px">Save recipe</button></section>`}
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='rcname')dr.name=t.value;else if(t.id==='rcserv')dr.servings=t.value;});
 document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form!=='ring')return;const v=Object.fromEntries(new FormData(f));dr.items.push({name:v.name.trim(),g:num(v.amt)||100,cal:num(v.cal),p:num(v.p),c:num(v.c),f:num(v.f)});render()});
 async function startScan(){
