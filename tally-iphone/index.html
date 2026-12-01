@@ -156,7 +156,7 @@ nav button[aria-current="page"]{background:color-mix(in srgb,var(--accent) 15%,t
 :root{--sk1:#EBDCD1;--sk2:#C9B2A3}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sk1:#7A675E;--sk2:#52443E}}
 :root[data-theme="dark"]{--sk1:#7A675E;--sk2:#52443E}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));width:min(540px,calc(100% - 24px));display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 12px;z-index:15;box-shadow:0 12px 30px rgba(0,0,0,.3)}#toast[hidden]{display:none}#toast span{flex:1;font-size:14px}#toast button{background:rgba(127,127,127,.28);color:inherit;border:0;min-height:40px;padding:6px 12px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));width:min(540px,calc(100% - 24px));display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 12px;z-index:15;box-shadow:0 12px 30px rgba(0,0,0,.3)}#toast[hidden]{display:none}#mpick{position:fixed;inset:0;z-index:25;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}#mpick[hidden]{display:none}.mpbox{width:min(540px,100%);background:var(--surface);color:var(--ink);border-radius:20px;padding:18px 16px 14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 -10px 40px rgba(0,0,0,.35);animation:mpup .18s ease-out}.mpbox h2{margin:0;font-size:19px}.mpbox p{margin:-4px 0 4px}.mpgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mpgrid button{min-height:54px;font-size:16px}.mpamt{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:500}.mpamt input{width:120px;font-size:16px;text-align:right}.mpk{margin:0 0 2px;font-size:15px}.mpk b{font-size:22px;font-variant-numeric:tabular-nums}@keyframes mpup{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}#toast span{flex:1;font-size:14px}#toast button{background:rgba(127,127,127,.28);color:inherit;border:0;min-height:40px;padding:6px 12px}
 .vw{position:relative;width:100%;max-width:560px}.vw video{display:block}.sl{position:absolute;left:10%;right:10%;top:50%;height:2px;background:#ff4d4d;box-shadow:0 0 10px #ff4d4d;animation:sweep 1.6s ease-in-out infinite alternate}@keyframes sweep{from{top:30%}to{top:70%}}
 .rgrid{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}.chips button{max-width:100%}
 nav button{padding:8px 2px;font-size:11px}
@@ -168,6 +168,7 @@ nav button{padding:8px 2px;font-size:11px}
 <header class="brand"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 8v4l3 2"/></svg></span><b>Tally</b><span class="tag">Calories &amp; workouts</span></header>
 <main id="app"></main>
 <div id="toast" role="status" hidden></div>
+<div id="mpick" hidden></div>
 <div id="scan" hidden><div class="vw"><video id="vid" playsinline muted></video><i class="sl"></i></div><p id="scanmsg" class="muted" role="status"></p><button type="button" class="primary" data-act="photo">Take a photo instead</button><button type="button" data-act="stopscan">Cancel</button></div><input type="file" id="pic" accept="image/*" capture="environment" hidden>
 <nav><div id="nav"></div></nav>
 <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
@@ -399,6 +400,8 @@ document.addEventListener('click',e=>{
   case'delrec':S.recipes=(S.recipes||[]).filter(r=>r.id!==d.id);save();render();break;
   case'rmring':dr.items.splice(+d.i,1);render();break;
   case'saverec':if(dr.name.trim()&&dr.items.length){(S.recipes=S.recipes||[]).push({id:uid(),name:dr.name.trim(),servings:Math.max(1,Number(dr.servings)||1),items:dr.items});dr={name:'',servings:2,items:[]};save();render()}break;
+  case'mpick':{const f=fq();document.getElementById('mpick').hidden=true;if(f&&f.dataset.form==='food'&&f.name.value){const nm=f.name.value,k=Math.round(Number(f.cal.value)||0);f.dataset.meal=d.meal;f.requestSubmit();toast('Added to '+d.meal+': '+nm+' ('+k+' kcal)')}break}
+  case'mpcancel':document.getElementById('mpick').hidden=true;openMeal=null;render();break;
   case'qscan':quick=true;view='diary';openMeal=autoMeal();render();startScan();document.getElementById('toast').hidden=true;break;
   case'undo':{if(lastAdd){const L=S.days[lastAdd.d];if(L){L.food=L.food.filter(x=>x.id!==lastAdd.id);save();render()}lastAdd=null}document.getElementById('toast').hidden=true;break}
   case'pick':{const x=sRes[+d.i],f=fq();if(x&&f){f.name.value=x.name.slice(0,60);f.dataset.per100=JSON.stringify(x.per);f.amt.value=100;if(f.code)f.code.value='';applyPer100(f);document.getElementById('sres').innerHTML='';say('Filled in per 100 g. Change the amount to scale it.')}break}
@@ -431,6 +434,7 @@ const fq=()=>document.querySelector('[data-form="food"],[data-form="ring"]');
 const say=t=>{const el=document.getElementById('bcstatus');if(el)el.textContent=t};
 function applyPer100(f){if(!f.dataset.per100)return;const p=JSON.parse(f.dataset.per100),k=(Number(f.amt.value)||100)/100;f.cal.value=Math.round(p.cal*k);f.p.value=+(p.p*k).toFixed(1);f.c.value=+(p.c*k).toFixed(1);f.f.value=+(p.f*k).toFixed(1)}
 document.addEventListener('input',e=>{const f=e.target.form;if(f&&f.dataset.form==='food'&&e.target.name==='amt')applyPer100(f)});
+document.addEventListener('input',e=>{if(e.target.id!=='mpamt')return;const f=fq();if(!f||!f.amt)return;f.amt.value=e.target.value;applyPer100(f);const o=document.getElementById('mpkc');if(o)o.textContent=Math.round(Number(f.cal.value)||0)});
 async function lookup(code,auto){
  const f=fq();if(!f)return;code=String(code||f.code.value).replace(/\D/g,'');
  if(!code){say('Enter a barcode number first.');return}
@@ -477,7 +481,8 @@ async function searchFood(){
 let quick=false,lastAdd=null,tt=null;
 const autoMeal=()=>{const h=new Date().getHours();return h<11?'Breakfast':h<15?'Lunch':h<17?'Snacks':h<21?'Dinner':'Snacks'};
 function toast(t){const el=document.getElementById('toast');el.innerHTML=`<span>${esc(t)}</span><button data-act="undo">Undo</button><button data-act="qscan">Scan next</button>`;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{el.hidden=true},8000)}
-function autoAdd(f,auto){if(!auto||!f.name.value||f.cal.value==='')return;const nm=f.name.value,k=Math.round(Number(f.cal.value)),m=f.dataset.meal;f.requestSubmit();toast('Added to '+m+': '+nm+' ('+k+' kcal)')}
+function autoAdd(f,auto){if(!auto||!f.name.value||f.cal.value==='')return;mealPick(f)}
+function mealPick(f){const el=document.getElementById('mpick'),k=Math.round(Number(f.cal.value)),sug=autoMeal();el.innerHTML=`<div class="mpbox" role="dialog" aria-modal="true" aria-labelledby="mptitle"><h2 id="mptitle">Add to which meal?</h2><p class="muted">${esc(f.name.value)}</p><label class="mpamt">Amount (g)<input id="mpamt" type="number" min="1" step="any" inputmode="decimal" value="${esc(f.amt.value)}"></label><p class="mpk"><b id="mpkc">${k}</b> kcal</p><div class="mpgrid">${MEALS.map(m=>`<button type="button" data-act="mpick" data-meal="${m}"${m===sug?' class="primary"':''}>${m}</button>`).join('')}</div><button type="button" data-act="mpcancel">Cancel</button></div>`;el.hidden=false;document.getElementById('toast').hidden=true;const b=el.querySelector('.primary');if(b)b.focus()}
 const timed=u=>{const c=new AbortController();setTimeout(()=>c.abort(),10000);return fetch(u,{signal:c.signal}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})};
 const fdcKey=()=>encodeURIComponent(S.fdcKey||'DEMO_KEY');
 const offMap=x=>{const n=x.nutriments||{};return{name:[(x.brands||'').split(',')[0],x.product_name].filter(Boolean).join(' '),per:{cal:n['energy-kcal_100g']??(n.energy_100g||0)/4.184,p:n.proteins_100g||0,c:n.carbohydrates_100g||0,f:n.fat_100g||0},src:'Open Food Facts'}};
