@@ -145,7 +145,7 @@ nav button[aria-current="page"]{color:var(--accent);font-weight:700}
 .sthead{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:10px 0 6px}.sthead span:nth-child(1){text-align:center}.sthead span:nth-child(3),.sthead span:nth-child(4){text-align:center}
 .exc{padding:16px}.exhd{display:flex;align-items:flex-start;gap:2px}.exhd .grow{flex:1;min-width:0}.exhd .exname b{font-size:18px}.exmus{font-size:13px;margin-top:2px}.exhd .x{width:40px;min-height:40px;padding:0;border:0;background:none;color:var(--muted);font-size:22px}
 .exft{display:flex;align-items:center;gap:8px;margin-top:8px}.exft button{min-height:40px;border:0;background:var(--raise);font-weight:600}.exft button:first-child{flex:1}.exft .muted{font-size:13px;white-space:nowrap}
-form[data-form="ex"][hidden]{display:none}.mdet{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.mdet summary{cursor:pointer;color:var(--accent);font-weight:600;min-height:32px;list-style-position:inside}.mdet .mrow{margin-top:8px}.slab{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 4px 8px}
+form[data-form="ex"][hidden]{display:none}.mdet{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}.mdet summary{cursor:pointer;color:var(--accent);font-weight:600;min-height:32px;list-style-position:inside}.mdet .mrow{margin-top:8px}.bknudge{display:flex;gap:12px;align-items:flex-start;padding:14px 16px}.bknudge .grow{flex:1}.bknudge b{font-size:16px}.bknudge .muted{font-size:13px;margin-top:2px}.bkic{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}.bkbtns{display:flex;gap:8px;margin-top:10px}.bkbtns button{min-height:40px;padding:0 14px;font-weight:600}.strow{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 8px}.stbig{font:700 22px "Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums}.stbar i{background:var(--accent)}.stbtns{display:flex;gap:8px;align-items:center;margin-top:12px}.stbtns button{min-height:40px;padding:0 14px;font-weight:600}.stbtns .linkish{margin-left:auto;min-height:40px;padding:0 4px}.hsgo{width:100%;min-height:48px;margin-top:12px}.hshelp ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px}.hstog{display:flex;gap:10px;align-items:flex-start;flex-direction:row}.hstog input{width:22px;min-height:22px;flex:none;margin-top:2px;accent-color:var(--accent)}.hstog small{display:block;font-size:12px;margin-top:2px}.week .b.hit{background:var(--accent)}.slab{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 4px 8px}
 .wsess .wshead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.wtag{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.wtag.on{color:var(--accent)}.wname{font:700 22px "Bricolage Grotesque",system-ui,sans-serif;margin:2px 0 0}.wsess .wshead button{min-height:44px;padding:0 18px;font-weight:700}
 .wst3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.wst3>div{background:var(--raise);border-radius:14px;padding:10px 12px}.wst3 span{display:block;font-size:12px;color:var(--muted)}.wst3 b{font:700 18px "Bricolage Grotesque",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .addexb{width:100%;min-height:54px;border-radius:16px;border:1.5px dashed var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);font-weight:700;font-size:16px}
@@ -3037,7 +3037,7 @@ const KEY='tally:v1', MEALS=['Breakfast','Lunch','Dinner','Snacks'];
 const PRESETS=[['Run',11],['Walk',4],['Cycle',8],['Strength',6],['Yoga',3],['HIIT',12]];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function load(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return{goal:{cal:2000,p:150,c:220,f:65},days:{}}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){const t=JSON.stringify(S);try{localStorage.setItem(KEY,t)}catch(e){try{localStorage.removeItem('tally:v1:auto');localStorage.setItem(KEY,t)}catch(e2){}}}
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ymd(new Date());
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
@@ -3046,10 +3046,15 @@ const day=s=>S.days[s]||{food:[],ex:[]};
 const num=v=>Math.max(0,Number(v)||0);
 function totals(s){const d=day(s),t={cal:0,p:0,c:0,f:0,burn:0,min:0};
  d.food.forEach(x=>{t.cal+=x.cal;t.p+=x.p;t.c+=x.c;t.f+=x.f});
- d.ex.forEach(x=>{t.burn+=x.cal;t.min+=x.min});return t}
+ d.ex.forEach(x=>{t.burn+=x.cal;t.min+=x.min});t.logged=t.burn;
+ if(d.hs&&d.hs.kcal>0&&S.hsBurn!==false&&d.hs.kcal>t.burn){t.burn=d.hs.kcal;t.fromHealth=true}return t}
 function mut(fn){if(!S.days[date])S.days[date]={food:[],ex:[]};fn(S.days[date]);save();render()}
 
 let S=load(),view='diary',date=today(),openMeal=null;
+/* Auto safety (v20): ask the phone to keep Tally's data, and keep one hidden copy of the log as it was at the start of each day ('tally:v1:auto'). */
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+function autoSnap(){try{const a=JSON.parse(localStorage.getItem('tally:v1:auto')||'null');if(a&&a.d===today())return;if(!Object.keys(S.days||{}).length)return;localStorage.setItem('tally:v1:auto',JSON.stringify({d:today(),at:new Date().toISOString(),data:S}))}catch(e){}}
+autoSnap();document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSnap()});
 const TABS=[['diary','Diary'],['macros','Macros'],['workouts','Workouts'],['recipes','Recipes'],['week','Progress'],['goals','Goals']];
 
 function dateBar(){
@@ -3070,9 +3075,9 @@ let EXP={};
 function diary(){
  const t=totals(date),g=S.goal,d=day(date),budget=g.cal+t.burn,left=Math.round(budget-t.cal);
  const C=2*Math.PI*58,pct=budget>0?Math.min(1,t.cal/budget):0,now=date===today()?autoMeal():'';
- let h=dateBar()+streakChip()+(showSumOnDiary()?summaryCard(true):'')+`<section class="card hero" aria-label="Calories"><div class="ring"><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="58" fill="none" stroke="var(--track)" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="${left<0?'var(--over)':'var(--accent)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-pct)).toFixed(1)}"/></svg><div class="mid"><span class="num ${left<0?'over':''}">${fmtK(Math.abs(left))}</span><small>${left<0?'kcal over':'kcal remaining'}</small></div></div>
- <div class="trio"><div><b>${fmtK(g.cal)}</b>Goal</div><div><b>${fmtK(t.cal)}</b>Eaten</div><div><b class="good">+${fmtK(t.burn)}</b>Exercise</div></div></section>
- <section class="card mrings" aria-label="Macros">${miniRing(t.p,g.p,'var(--pro)','Protein')}${miniRing(t.c,g.c,'var(--carb)','Carbs')}${miniRing(t.f,g.f,'var(--fat)','Fat')}</section>${weightCard()}${waterCard()}
+ let h=dateBar()+streakChip()+bkNudge()+(showSumOnDiary()?summaryCard(true):'')+`<section class="card hero" aria-label="Calories"><div class="ring"><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="58" fill="none" stroke="var(--track)" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="${left<0?'var(--over)':'var(--accent)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-pct)).toFixed(1)}"/></svg><div class="mid"><span class="num ${left<0?'over':''}">${fmtK(Math.abs(left))}</span><small>${left<0?'kcal over':'kcal remaining'}</small></div></div>
+ <div class="trio"><div><b>${fmtK(g.cal)}</b>Goal</div><div><b>${fmtK(t.cal)}</b>Eaten</div><div><b class="good">+${fmtK(t.burn)}</b>${t.fromHealth?'Active (Health)':'Exercise'}</div></div></section>
+ <section class="card mrings" aria-label="Macros">${miniRing(t.p,g.p,'var(--pro)','Protein')}${miniRing(t.c,g.c,'var(--carb)','Carbs')}${miniRing(t.f,g.f,'var(--fat)','Fat')}</section>${weightCard()}${waterCard()}${stepsCard()}
  <button class="primary scanbtn" data-act="qscan">${ICO.scan}Scan a barcode</button>
  <h2 class="sh">Meals</h2><section class="card meals">`;
  MEALS.forEach(m=>{
@@ -3455,7 +3460,7 @@ function workouts(){
  return seg+(wk==='log'?dateBar()+strength()+cardio().replace(dateBar(),'')+muscles():routines()+myExercisesCard())}
 function cardio(){
  const d=day(date),t=totals(date);
- let h=dateBar()+`<div class="slab">Cardio &amp; other</div><section class="card"><div class="mealhead"><h2 style="font-size:17px">Activities</h2><span class="muted">${t.min} min · ${Math.round(t.burn)} kcal</span></div>`;
+ let h=dateBar()+`<div class="slab">Cardio &amp; other</div><section class="card"><div class="mealhead"><h2 style="font-size:17px">Activities</h2><span class="muted">${t.min} min · ${Math.round(t.logged)} kcal</span></div>`;
  if(!d.ex.length)h+='<div class="muted" style="margin:2px 0 4px">Nothing logged yet. Pick an activity to add one.</div>';
  d.ex.forEach(x=>h+=`<div class="item"><div class="grow"><div>${esc(x.name)}</div><div class="muted">${x.min} min · ${Math.round(x.cal)} kcal burned</div></div><button class="x" data-act="dele" data-id="${x.id}" aria-label="Remove ${esc(x.name)}">×</button></div>`);
  h+=`<div class="chips">${PRESETS.map(p=>`<button type="button" data-act="preset" data-name="${p[0]}" data-rate="${p[1]}">${p[0]}</button>`).join('')}<button type="button" data-act="preset" data-name="" data-rate="">Other</button></div>
@@ -3560,15 +3565,17 @@ function backupCard(){let undo=false;try{undo=!!localStorage.getItem(BK_PREV)}ca
  if(p){const q=bkStats(p.data);h+=`<div class="bkprev"><b>Backup from ${p.when?fmtDay(p.when):'an unknown date'}</b><div class="muted">${bkN(q.days,'day')} logged · ${bkN(q.routines,'routine')} · ${bkN(q.recipes,'recipe')} · ${bkN(q.codes,'saved barcode')}</div><p style="margin:8px 0">This will replace everything currently in Tally on this phone.</p><div style="display:flex;gap:8px"><button class="primary" data-act="bkapply" style="flex:1">Replace my data</button><button data-act="bkcancel">Cancel</button></div></div>`}
  else h+=`<div style="display:flex;gap:8px"><button class="primary" data-act="bkexport" style="flex:1">Export backup</button><button data-act="bkimport" style="flex:1">Import backup</button></div>`;
  if(undo&&!p)h+=`<button data-act="bkundo" style="width:100%;margin-top:8px">Undo last import</button>`;
+ let au=null;try{au=JSON.parse(localStorage.getItem('tally:v1:auto')||'null')}catch(e){}
+ if(au&&au.data&&!p)h+=`<p class="muted" style="margin:12px 0 6px;font-size:13px">Tally also keeps a safety copy on this phone from the start of ${fmtDay(au.at)}. It won’t survive deleting Tally, so keep exporting too.</p><button data-act="bkauto" style="width:100%">Restore safety copy</button>`;
  return h+`<p class="muted" id="bkmsg" role="status" style="margin:8px 0 0"></p><input type="file" id="bkfile" accept="application/json,.json" hidden></section>`}
 const bkN=(n,w)=>n+' '+w+(n===1?'':'s');
 const bkSay=t=>{const e=document.getElementById('bkmsg');if(e)e.textContent=t};
 async function bkExport(){const now=new Date(),name='tally-backup-'+ymd(now)+'.json';
  const txt=JSON.stringify({app:'Tally',format:1,exported:now.toISOString(),data:S},null,1);
  const file=new File([txt],name,{type:'application/json'});
- const done=()=>{S.lastBackup=now.toISOString();save();render();bkSay('Backup saved as '+name+'.')};
+ const done=()=>{S.lastBackup=now.toISOString();delete S.bkSnooze;save();render();if(document.getElementById('bkmsg'))bkSay('Backup saved as '+name+'.');else note('Backup saved. Next reminder in 7 days.')};
  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Tally backup'});done();return}}
- catch(e){if(e&&e.name==='AbortError'){bkSay('Backup cancelled.');return}}
+ catch(e){if(e&&e.name==='AbortError'){if(document.getElementById('bkmsg'))bkSay('Backup cancelled.');else note('Backup cancelled. Tap Back up now when you’re ready.');return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);done()}
 function bkRead(file){const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){bkSay('That file isn’t a Tally backup.');return}
  const d=j&&j.app==='Tally'&&j.data?j.data:j;
@@ -3630,8 +3637,8 @@ function wSave(){const kg=wRead();if(!(kg>=20&&kg<=400)){const i=document.queryS
 function wRemove(){if(WS.mode==='goal')delete S.wgoal;else S.weights=(S.weights||[]).filter(x=>x.d!==WS.d);save();document.getElementById('wsheet').hidden=true;render()}
 /* Progress tab: Weight | Calories */
 let ptab='weight',wrange='3M';
-function progress(){const seg=`<div class="top"><h1>Progress</h1></div><div class="seg" role="group" aria-label="Progress sections">${[['weight','Weight'],['cal','Calories']].map(([k,n])=>`<button data-act="ptab" data-p="${k}" aria-pressed="${ptab===k}">${n}</button>`).join('')}</div>`;
- return seg+summaryCard(false)+(ptab==='cal'?week().replace('<div class="top"><h1>Last 7 days</h1></div>','<h2 class="sh">Last 7 days</h2>'):weightView())}
+function progress(){const seg=`<div class="top"><h1>Progress</h1></div><div class="seg" role="group" aria-label="Progress sections">${[['weight','Weight'],['cal','Calories'],['steps','Steps']].map(([k,n])=>`<button data-act="ptab" data-p="${k}" aria-pressed="${ptab===k}">${n}</button>`).join('')}</div>`;
+ return seg+summaryCard(false)+(ptab==='steps'?stepsView():ptab==='cal'?week().replace('<div class="top"><h1>Last 7 days</h1></div>','<h2 class="sh">Last 7 days</h2>'):weightView())}
 function weightView(){const L=wList(),T=wTrend(L);
  if(!T.length)return `<section class="card"><h2 style="font-size:18px">Weight</h2><p class="muted">Log your weight a few times a week and Tally will show a smoothed trend, your progress and how long until your goal.</p><button class="primary" data-act="wlog" style="width:100%;min-height:52px;margin-top:6px">${ICO.plus} Log weight</button></section>`;
  const last=T[T.length-1],first=T[0],rate=wRate(T),g=S.wgoal;
@@ -3768,6 +3775,53 @@ const hasFood=d=>!!((S.days[d]||{}).food||[]).length;
 function streakNow(){let d=today(),n=0;if(!hasFood(d))d=shift(d,-1);while(hasFood(d)){n++;d=shift(d,-1)}return n}
 function streakBest(){const ks=Object.keys(S.days).filter(hasFood).sort();let best=0,run=0,prev=null;ks.forEach(k=>{run=prev&&shift(prev,1)===k?run+1:1;best=Math.max(best,run);prev=k});return best}
 const FLAME='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 0 2 1 3 2 3 0-3-1-5.5.5-8z"/></svg>';
+/* Apple Health steps + active calories (v20). Web apps can't read Health, so a Shortcut copies the numbers
+   and Tally reads them from the clipboard. New fields: day.hs={steps,kcal,at}, S.stepGoal, S.hsBurn (false = don't add to budget), S.hsWait. */
+const HS_NAME='Tally Health';
+const stepGoal=()=>S.stepGoal||10000;
+function stepsCard(){const hs=day(date).hs,g=stepGoal(),st=hs?hs.steps||0:0,pc=Math.min(1,st/g),wait=S.hsWait&&Date.now()-S.hsWait<15*60e3&&date===today();
+ let h=`<section class="card stepc" aria-label="Steps and activity"><div class="mealhead"><h2 style="font-size:17px">Steps &amp; activity</h2>${hs&&hs.at?`<span class="muted" style="font-size:12px">From Health · ${new Date(hs.at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span>`:''}</div>`;
+ if(hs)h+=`<div class="strow"><div><b class="stbig">${st.toLocaleString('en-GB')}</b><span class="muted"> / ${g.toLocaleString('en-GB')} steps</span></div><div style="text-align:right"><b class="stbig">${Math.round(hs.kcal||0)}</b><span class="muted"> kcal active</span></div></div><div class="bar stbar"><i style="width:${(pc*100).toFixed(1)}%"></i></div>${st>=g?'<p class="good" style="margin:6px 0 0;font-weight:600">Step goal reached</p>':''}`;
+ else h+=`<p class="muted" style="margin:4px 0 0">Bring in today’s steps and active calories from Apple Health.</p>`;
+ if(wait)h+=`<button type="button" class="primary hsgo" data-act="hspaste">Tap to add from Health</button>`;
+ h+=`<div class="stbtns"><button type="button" data-act="hsrun"${wait?'':' class="primary"'}>Sync from Health</button><button type="button" data-act="hsman">Enter</button><button type="button" class="linkish" data-act="hshelp">Set up</button></div></section>`;
+ return h}
+function hsParse(t){t=String(t||'');if(!/tally/i.test(t))return null;const kj=/kj/i.test(t);const n=(t.replace(/tally/ig,' ').replace(/(\d),(\d{3})/g,'$1$2').match(/\d+(?:[.,]\d+)?/g)||[]).map(x=>Number(x.replace(',','.')));
+ if(!n.length||!(n[0]>=0))return null;let kcal=n.length>1?n[1]:0;if(kj)kcal=kcal/4.184;return{steps:Math.round(n[0]),kcal:Math.round(kcal)}}
+function hsSave(v,src){if(!v||v.steps>200000||v.kcal>20000){note('Those numbers don’t look right, so nothing was saved.');return false}
+ const d=S.hsWait&&Date.now()-S.hsWait<15*60e3?today():date;delete S.hsWait;
+ if(!S.days[d])S.days[d]={food:[],ex:[]};S.days[d].hs={steps:v.steps,kcal:v.kcal,at:new Date().toISOString(),src};save();document.getElementById('gd').hidden=true;render();
+ note(v.steps.toLocaleString('en-GB')+' steps and '+v.kcal+' kcal added.');return true}
+async function hsPaste(){let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+ const v=hsParse(t);if(v){hsSave(v,'health');return}
+ hsManual(t?'Tally couldn’t find step numbers on the clipboard. Run the shortcut again, or type them in below.':'Your phone didn’t share the clipboard. Type the numbers from Health below, or try again.')}
+function hsManual(msg){const hs=day(date).hs||{},el=document.getElementById('gd');
+ el.innerHTML=`<div class="mpbox" role="dialog" aria-modal="true" aria-labelledby="hsmt"><h2 id="hsmt">Steps &amp; activity</h2>${msg?`<p class="over" role="alert" style="margin:0">${esc(msg)}</p>`:''}
+ <label>Steps<input id="hsst" type="number" min="0" step="1" inputmode="numeric" value="${hs.steps||''}"></label><label>Active calories (kcal)<input id="hskc" type="number" min="0" step="1" inputmode="numeric" value="${hs.kcal||''}"></label>
+ <p class="muted" style="margin:0;font-size:13px">In the Health app: Browse › Activity › Steps, and Active Energy.</p>
+ <button type="button" class="primary" data-act="hsmsave" style="min-height:48px">Save</button>${day(date).hs?'<button type="button" data-act="hsclear">Remove for this day</button>':''}<button type="button" data-act="gdclose">Cancel</button></div>`;el.hidden=false}
+function hsHelp(){const el=document.getElementById('gd'),on=S.hsBurn!==false;
+ el.innerHTML=`<div class="mpbox hshelp" role="dialog" aria-modal="true" aria-labelledby="hsht"><h2 id="hsht">Link Apple Health</h2>
+ <p class="muted" style="margin:0">Apple doesn’t let web apps read Health, so a small shortcut copies your numbers and Tally picks them up. You only build it once.</p>
+ <ol><li>Open the <b>Shortcuts</b> app, tap <b>+</b>, and name the shortcut <b>${HS_NAME}</b> (exactly).</li>
+ <li>Add <b>Find Health Samples</b>. Set Type to <b>Steps</b>, add the filter <b>Start Date is Today</b>, and set <b>Group By</b> to <b>Day</b>.</li>
+ <li>Add <b>Calculate Statistics</b> and set it to <b>Sum</b>.</li>
+ <li>Add <b>Find Health Samples</b> again with Type <b>Active Energy</b>, the same filter and Group By Day, then another <b>Calculate Statistics</b> › <b>Sum</b>.</li>
+ <li>Add <b>Text</b> and type <b>tally</b>, a space, then insert the first <b>Statistics</b> result, a space, then the second <b>Statistics</b> result.</li>
+ <li>Add <b>Copy to Clipboard</b>. Done.</li></ol>
+ <p class="muted" style="margin:0;font-size:13px">Then tap <b>Sync from Health</b> in Tally. The first time, tap <b>Allow</b> so Shortcuts can read Steps and Active Energy. Come back to Tally and tap <b>Tap to add from Health</b>, then <b>Paste</b>.</p>
+ <label>Daily step goal<input id="hsgoal" type="number" min="1000" step="500" inputmode="numeric" value="${stepGoal()}"></label>
+ <label class="hstog"><input type="checkbox" id="hsburn"${on?' checked':''}><span>Add Health active calories to my calorie budget<small class="muted">Uses whichever is higher: Health’s active calories or the workouts you log in Tally, so nothing is counted twice.</small></span></label>
+ <button type="button" class="primary" data-act="hshsave" style="min-height:48px">Done</button></div>`;el.hidden=false}
+function stepsView(){const days=[];for(let i=6;i>=0;i--)days.push(shift(today(),-i));const R=days.map(d=>({d,hs:(S.days[d]||{}).hs})),has=R.filter(r=>r.hs),g=stepGoal();
+ if(!has.length)return `<section class="card"><h2 style="font-size:18px">Steps</h2><p class="muted">Sync from Apple Health on the Diary and your daily steps and active calories show here.</p></section>`;
+ const avg=Math.round(has.reduce((a,r)=>a+r.hs.steps,0)/has.length),ak=Math.round(has.reduce((a,r)=>a+(r.hs.kcal||0),0)/has.length),hit=has.filter(r=>r.hs.steps>=g).length,mx=Math.max(g*1.15,...has.map(r=>r.hs.steps));
+ return `<section class="card"><div class="stats"><div><span>Average steps</span><b>${avg.toLocaleString('en-GB')}</b></div><div><span>Average active</span><b>${ak} kcal</b></div><div><span>Goal reached</span><b>${hit} of ${has.length} days</b></div></div></section>
+ <section class="card"><h2 style="font-size:18px">Steps, last 7 days</h2><div class="week" role="img" aria-label="Bar chart of steps in the last 7 days">${R.map(r=>`<div class="col"><span>${r.hs?(r.hs.steps>=1000?(r.hs.steps/1000).toFixed(1)+'k':r.hs.steps):''}</span><div class="b${r.hs&&r.hs.steps>=g?' hit':''}" style="height:${r.hs?r.hs.steps/mx*100:0}%"></div><span>${parse(r.d).toLocaleDateString(undefined,{weekday:'narrow'})}</span></div>`).join('')}</div><p class="muted" style="margin:8px 0 0;font-size:13px">Goal: ${g.toLocaleString('en-GB')} steps a day. Days without a sync are blank.</p></section>`}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.hsWait&&view==='diary')render()});
+function bkNudge(){if(date!==today()||bkStats(S).days<3)return'';if(S.bkSnooze&&S.bkSnooze>today())return'';
+ const last=S.lastBackup?new Date(S.lastBackup):null,ago=last?Math.floor((Date.now()-last.getTime())/864e5):null;if(ago!==null&&ago<7)return'';
+ return `<section class="card bknudge" aria-label="Backup reminder"><div class="bkic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg></div><div class="grow"><b>Time to back up</b><div class="muted">${ago===null?'You haven’t saved a backup yet.':'Last backup was '+ago+' days ago.'} Tap below and choose “Save to Files” › iCloud Drive.</div><div class="bkbtns"><button class="primary" data-act="bkexport">Back up now</button><button data-act="bklater">Later</button></div></div></section>`}
 function streakChip(){if(date!==today())return'';const n=streakNow();if(n<2)return'';const b=streakBest();
  return `<div class="streak">${FLAME}<b>${n}-day logging streak</b>${b>n?`<span class="muted"> · best ${b}</span>`:n>=b&&n>2?'<span class="muted"> · your best yet</span>':''}</div>`}
 function mondayOf(d){const x=parse(d),wd=(x.getDay()+6)%7;return shift(d,-wd)}
@@ -3834,6 +3888,15 @@ document.addEventListener('click',e=>{
   case'open':openMeal=d.meal;EXP[d.meal]=1;render();break;
   case'exp':if(openMeal===d.meal){openMeal=null;EXP[d.meal]=0}else{EXP[d.meal]=!EXP[d.meal]}render();break;
   case'bkexport':bkExport();break;
+  case'bkauto':{let au=null;try{au=JSON.parse(localStorage.getItem('tally:v1:auto')||'null')}catch(e){}if(au&&au.data){bkPending={data:au.data,when:au.at};render();const el=document.getElementById('backup');if(el)el.scrollIntoView({block:'center'})}break}
+  case'hsrun':S.hsWait=Date.now();save();render();location.href='shortcuts://run-shortcut?name='+encodeURIComponent(HS_NAME);break;
+  case'hspaste':hsPaste();break;
+  case'hsman':hsManual();break;
+  case'hshelp':hsHelp();break;
+  case'hsmsave':{const st=Math.round(num(document.getElementById('hsst').value)),kc=Math.round(num(document.getElementById('hskc').value));if(!st&&!kc){document.getElementById('hsst').focus();break}hsSave({steps:st,kcal:kc},'manual');break}
+  case'hsclear':mut(x=>{delete x.hs});document.getElementById('gd').hidden=true;break;
+  case'hshsave':{const g=Math.round(num(document.getElementById('hsgoal').value));if(g>=500)S.stepGoal=g;if(document.getElementById('hsburn').checked)delete S.hsBurn;else S.hsBurn=false;save();document.getElementById('gd').hidden=true;render();break}
+  case'bklater':S.bkSnooze=shift(today(),2);save();render();break;
   case'bkimport':{const i=document.getElementById('bkfile');if(i)i.click();break}
   case'bkapply':bkApply();break;
   case'bkcancel':bkPending=null;render();break;
