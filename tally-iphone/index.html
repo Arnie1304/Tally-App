@@ -6,6 +6,7 @@
 <title>Tally: calories and workouts</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tally">
@@ -102,6 +103,8 @@ nav button[aria-current="page"]{color:var(--accent);font-weight:700}
 #scan[hidden]{display:none}
 #scan video{width:100%;max-width:560px;border-radius:var(--r);background:#000;aspect-ratio:4/3;object-fit:cover}
 .bc{display:flex;gap:8px}.bc input{flex:1;min-width:0}
+.gsearch{display:flex;align-items:center;gap:8px;background:var(--raise);border-radius:12px;padding:0 12px;color:var(--muted)}.gsearch:focus-within{outline:2px solid var(--accent)}.gsearch input{border:0;background:none;padding:10px 0;outline:none}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.glist [hidden],.glist[hidden],.gnone[hidden]{display:none!important}.gnone{text-align:center;margin:16px 0}.bkprev{background:var(--raise);border-radius:14px;padding:12px 14px}
 .bcbtn{width:44px;flex:none;padding:0;display:grid;place-items:center;color:var(--accent)}
 .sugs{display:flex;flex-direction:column;background:var(--raise);border-radius:14px;overflow:hidden;margin-top:2px}
 .sug{width:100%;border:0;border-radius:0;background:none;text-align:left;padding:10px 12px;display:flex;flex-direction:column;gap:1px;min-height:52px}
@@ -3310,8 +3313,14 @@ function guide(n){const g=GUIDE[n],i=exInfo(n),el=document.getElementById('gd');
   `<a class="gdvid" href="${yt}" target="_blank" rel="noopener">Watch videos on YouTube ↗</a><p class="muted" style="margin:0;font-size:12px">Start light and stop if anything hurts.</p><button type="button" data-act="gdclose">Close</button></div>`;
  el.hidden=false;el.scrollTop=0;const b=el.querySelector('.mpbox');if(b)b.scrollTop=0}
 const infoBtn=n=>`<button type="button" class="info" data-act="guide" data-ex="${esc(n)}" aria-label="How to do ${esc(n)}">ⓘ</button>`;
-function guides(){let h='<section class="card"><h2 style="font-size:17px">How to do each exercise</h2><p class="muted" style="margin:4px 0 0">Step-by-step guides, tips, the muscles worked, and videos.</p></section>';
- Object.keys(LN).forEach(k=>{const L=LIB.filter(x=>x.p===k);if(!L.length)return;h+=`<section class="card glist"><h2 style="font-size:16px">${LN[k]}</h2>${L.map(x=>`<button type="button" data-act="guide" data-ex="${esc(x.n)}"><span>${esc(x.n)}</span><span class="muted">ⓘ</span></button>`).join('')}</section>`});return h}
+let gq='';
+function guides(){let h=`<section class="card"><h2 style="font-size:17px">How to do each exercise</h2><p class="muted" style="margin:4px 0 10px">Step-by-step guides, tips, the muscles worked, and videos.</p><label class="gsearch"><span class="sr">Search exercises</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="gsearch" type="search" placeholder="Search by exercise or muscle" autocomplete="off" value="${esc(gq)}"></label></section>`;
+ Object.keys(LN).forEach(k=>{const L=LIB.filter(x=>x.p===k);if(!L.length)return;h+=`<section class="card glist"><h2 style="font-size:16px">${LN[k]}</h2>${L.map(x=>`<button type="button" data-act="guide" data-ex="${esc(x.n)}" data-s="${esc(normQ([x.n,LN[x.p]].concat(x.q.map(m=>LN[m])).join(' ')))}"><span>${esc(x.n)}</span><span class="muted">ⓘ</span></button>`).join('')}</section>`});
+ return h+'<p class="muted gnone" hidden>No exercises match. Try a muscle like “chest” or “back”.</p>'}
+function filterGuides(){const w=normQ(gq).split(' ').filter(Boolean);let any=false;
+ document.querySelectorAll('.glist').forEach(sec=>{let vis=0;sec.querySelectorAll('button[data-s]').forEach(b=>{const t=b.dataset.s,ok=w.every(x=>t.split(' ').some(y=>y.startsWith(x)));b.hidden=!ok;if(ok)vis++});sec.hidden=!vis;if(vis)any=true});
+ const n=document.querySelector('.gnone');if(n)n.hidden=any}
+document.addEventListener('input',e=>{if(e.target.id==='gsearch'){gq=e.target.value;filterGuides()}});
 function lastSet(n,d){const ks=Object.keys(S.days).filter(k=>k<d).sort().reverse();for(const k of ks){const e=(S.days[k].lift||[]).find(x=>x.ex===n),s=e&&e.sets.filter(z=>z.done);if(s&&s.length)return s[s.length-1]}return null}
 function seed(){const mk=(n,s)=>({id:uid(),name:n,items:s.split(',').map(t=>{const[e,a]=t.split('@'),[x,y]=a.split('x');return{ex:e,sets:+x,reps:+y}})});
  return[mk('Push','Bench Press@3x8,Overhead Press@3x8,Incline Dumbbell Press@3x10,Lateral Raise@3x12,Tricep Pushdown@3x12'),mk('Pull','Pull-up@3x8,Barbell Row@3x8,Seated Cable Row@3x10,Face Pull@3x12,Barbell Curl@3x10'),mk('Legs','Back Squat@3x6,Romanian Deadlift@3x8,Leg Press@3x10,Leg Curl@3x12,Calf Raise@4x12')]}
@@ -3474,10 +3483,42 @@ function goals(){const g=S.goal;
  return `<div class="top"><h1>Daily goals</h1></div>${planCard()}<section class="card"><h2 style="font-size:17px">Set goals yourself</h2><form data-form="goals" style="grid-template-columns:1fr 1fr">
  <label class="full">Calories<input name="cal" type="number" min="500" step="any" value="${g.cal}" required></label>
  <label>Protein g<input name="p" type="number" min="0" step="any" value="${g.p}"></label><label>Carbs g<input name="c" type="number" min="0" step="any" value="${g.c}"></label><label>Fat g<input name="f" type="number" min="0" step="any" value="${g.f}"></label>
- <button class="primary full" type="submit">Save goals</button></form><p class="muted" style="margin:8px 0 0">Exercise adds to your calories left each day. Your log is saved in this browser only.</p></section><p class="muted" style="font-size:12px;margin:18px 4px 0">Food data: UK values from McCance and Widdowson’s The Composition of Foods Integrated Dataset 2021 (Public Health England), containing public sector information licensed under the Open Government Licence v3.0. Branded foods from Open Food Facts (Open Database License).</p>`}
+ <button class="primary full" type="submit">Save goals</button></form><p class="muted" style="margin:8px 0 0">Exercise adds to your calories left each day. Your log is saved on this phone only. Use Backup below to keep a copy.</p></section>${backupCard()}<p class="muted" style="font-size:12px;margin:18px 4px 0">Food data: UK values from McCance and Widdowson’s The Composition of Foods Integrated Dataset 2021 (Public Health England), containing public sector information licensed under the Open Government Licence v3.0. Branded foods from Open Food Facts (Open Database License).</p>`}
+
+/* Backup: export everything in S to a dated JSON file; import with a preview, a confirm step and an undo copy */
+const BK_PREV='tally:v1:before-import';let bkPending=null;
+const fmtDay=iso=>{try{return new Date(iso).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}catch(e){return iso}};
+const bkStats=d=>{const days=Object.keys(d.days||{}).filter(k=>{const x=d.days[k]||{};return (x.food||[]).length||(x.ex||[]).length||(x.lift||[]).length}).length;return{days,recipes:(d.recipes||[]).length,routines:(d.routines||[]).length,codes:Object.keys(d.codes||{}).length}};
+function backupCard(){let undo=false;try{undo=!!localStorage.getItem(BK_PREV)}catch(e){}
+ const st=bkStats(S),p=bkPending;
+ let h=`<section class="card" id="backup"><h2 style="font-size:17px">Backup</h2><p class="muted" style="margin:4px 0 10px">Your log lives only on this phone. Save a backup before removing Tally from your home screen, or when moving to a new phone.</p>
+ <p class="muted" style="margin:0 0 10px">${S.lastBackup?'Last backup: '+fmtDay(S.lastBackup)+'.':'No backup made yet.'} This phone has ${st.days} ${st.days===1?'day':'days'} logged.</p>`;
+ if(p){const q=bkStats(p.data);h+=`<div class="bkprev"><b>Backup from ${p.when?fmtDay(p.when):'an unknown date'}</b><div class="muted">${bkN(q.days,'day')} logged · ${bkN(q.routines,'routine')} · ${bkN(q.recipes,'recipe')} · ${bkN(q.codes,'saved barcode')}</div><p style="margin:8px 0">This will replace everything currently in Tally on this phone.</p><div style="display:flex;gap:8px"><button class="primary" data-act="bkapply" style="flex:1">Replace my data</button><button data-act="bkcancel">Cancel</button></div></div>`}
+ else h+=`<div style="display:flex;gap:8px"><button class="primary" data-act="bkexport" style="flex:1">Export backup</button><button data-act="bkimport" style="flex:1">Import backup</button></div>`;
+ if(undo&&!p)h+=`<button data-act="bkundo" style="width:100%;margin-top:8px">Undo last import</button>`;
+ return h+`<p class="muted" id="bkmsg" role="status" style="margin:8px 0 0"></p><input type="file" id="bkfile" accept="application/json,.json" hidden></section>`}
+const bkN=(n,w)=>n+' '+w+(n===1?'':'s');
+const bkSay=t=>{const e=document.getElementById('bkmsg');if(e)e.textContent=t};
+async function bkExport(){const now=new Date(),name='tally-backup-'+ymd(now)+'.json';
+ const txt=JSON.stringify({app:'Tally',format:1,exported:now.toISOString(),data:S},null,1);
+ const file=new File([txt],name,{type:'application/json'});
+ const done=()=>{S.lastBackup=now.toISOString();save();render();bkSay('Backup saved as '+name+'.')};
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Tally backup'});done();return}}
+ catch(e){if(e&&e.name==='AbortError'){bkSay('Backup cancelled.');return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);done()}
+function bkRead(file){const r=new FileReader();r.onload=()=>{let j;try{j=JSON.parse(r.result)}catch(e){bkSay('That file isn’t a Tally backup.');return}
+ const d=j&&j.app==='Tally'&&j.data?j.data:j;
+ if(!d||typeof d!=='object'||typeof d.days!=='object'||!d.goal){bkSay('That file isn’t a Tally backup.');return}
+ bkPending={data:d,when:j.exported||null};render();const el=document.getElementById('backup');if(el)el.scrollIntoView({block:'center'})};
+ r.onerror=()=>bkSay('Couldn’t read that file.');r.readAsText(file)}
+document.addEventListener('change',e=>{if(e.target.id==='bkfile'){const f=e.target.files[0];e.target.value='';if(f)bkRead(f)}});
+function bkApply(){if(!bkPending)return;try{localStorage.setItem(BK_PREV,JSON.stringify(S))}catch(e){}
+ S=bkPending.data;if(!S.goal)S.goal={cal:2000,p:150,c:220,f:65};if(!S.days)S.days={};bkPending=null;save();date=today();render();bkSay('Backup restored.')}
+function bkUndo(){let prev=null;try{prev=JSON.parse(localStorage.getItem(BK_PREV))}catch(e){}
+ if(!prev){bkSay('Nothing to undo.');return}S=prev;save();try{localStorage.removeItem(BK_PREV)}catch(e){}render();bkSay('Import undone. Your previous data is back.')}
 
 function render(){
- document.getElementById('app').innerHTML={diary,macros,workouts,recipes,week,goals}[view]();if(view==='goals')updatePlan();
+ document.getElementById('app').innerHTML={diary,macros,workouts,recipes,week,goals}[view]();if(view==='workouts'&&wk==='guides'&&gq)filterGuides();if(view==='goals')updatePlan();
  const IC={diary:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4z"/><path d="M9 9h6M9 13h6"/>',workouts:'<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>',macros:'<circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/>',recipes:'<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-2 3-2 3-4M14 8c0-2 3-2 3-4"/>',week:'<path d="M5 20V11M12 20V4M19 20v-6"/>',goals:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>'};
  document.getElementById('nav').innerHTML=TABS.map(t=>`<button data-act="tab" data-tab="${t[0]}" ${view===t[0]?'aria-current="page"':''}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[t[0]]}</svg>${t[1]}</button>`).join('')}
 
@@ -3490,6 +3531,11 @@ document.addEventListener('click',e=>{
   case'goto':date=d.date;view='diary';render();window.scrollTo(0,0);break;
   case'open':openMeal=d.meal;EXP[d.meal]=1;render();break;
   case'exp':if(openMeal===d.meal){openMeal=null;EXP[d.meal]=0}else{EXP[d.meal]=!EXP[d.meal]}render();break;
+  case'bkexport':bkExport();break;
+  case'bkimport':{const i=document.getElementById('bkfile');if(i)i.click();break}
+  case'bkapply':bkApply();break;
+  case'bkcancel':bkPending=null;render();break;
+  case'bkundo':bkUndo();break;
   case'gowk':view='workouts';wk='log';render();window.scrollTo(0,0);break;
   case'cancel':openMeal=null;render();break;
   case'scan':startScan();break;
