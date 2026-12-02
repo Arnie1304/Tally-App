@@ -17,10 +17,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=DM+Sans:wght@400;500;700&display=swap">
 <style>
 /* Design B (Dec 2026): flat cards, activity rings, light + dark */
-:root{--bg:#F4F6F8;--surface:#fff;--raise:#EEF1F4;--ink:#0F1A1C;--muted:#5B6B70;--line:#E6EAEE;--cardline:#E6EAEE;--track:#E6EAEE;--accent:#0B7D55;--on-accent:#fff;--pro:#2563EB;--carb:#C9820A;--fat:#7A58E0;--good:#0B7D55;--move:#C9820A;--c3:#7A58E0;--over:#C8372D;--r:22px;--sk1:#EBDCD1;--sk2:#C9B2A3;--mb:#E3E8EC;--m0:#CDD5DB;--h1:#F4B19D;
+:root{--burn:#D9600F;--bg:#F4F6F8;--surface:#fff;--raise:#EEF1F4;--ink:#0F1A1C;--muted:#5B6B70;--line:#E6EAEE;--cardline:#E6EAEE;--track:#E6EAEE;--accent:#0B7D55;--on-accent:#fff;--pro:#2563EB;--carb:#C9820A;--fat:#7A58E0;--good:#0B7D55;--move:#C9820A;--c3:#7A58E0;--over:#C8372D;--r:22px;--sk1:#EBDCD1;--sk2:#C9B2A3;--mb:#E3E8EC;--m0:#CDD5DB;--h1:#F4B19D;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0D1117;--surface:#161B22;--raise:#232A35;--ink:#E8EDF2;--muted:#9AA5B1;--line:#232A35;--cardline:transparent;--track:#232A35;--accent:#34D399;--on-accent:#0D1117;--pro:#6CB4FF;--carb:#F2B84B;--fat:#B79CFF;--good:#34D399;--move:#F2B84B;--c3:#B79CFF;--over:#FF7B70;--sk1:#7A675E;--sk2:#52443E;--mb:#232A35;--m0:#2E3644;--h1:#FBD9CE}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0D1117;--surface:#161B22;--raise:#232A35;--ink:#E8EDF2;--muted:#9AA5B1;--line:#232A35;--cardline:transparent;--track:#232A35;--accent:#34D399;--on-accent:#0D1117;--pro:#6CB4FF;--carb:#F2B84B;--fat:#B79CFF;--good:#34D399;--move:#F2B84B;--c3:#B79CFF;--over:#FF7B70;--sk1:#7A675E;--sk2:#52443E;--mb:#232A35;--m0:#2E3644;--h1:#FBD9CE}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--burn:#FF8A3D;--bg:#0D1117;--surface:#161B22;--raise:#232A35;--ink:#E8EDF2;--muted:#9AA5B1;--line:#232A35;--cardline:transparent;--track:#232A35;--accent:#34D399;--on-accent:#0D1117;--pro:#6CB4FF;--carb:#F2B84B;--fat:#B79CFF;--good:#34D399;--move:#F2B84B;--c3:#B79CFF;--over:#FF7B70;--sk1:#7A675E;--sk2:#52443E;--mb:#232A35;--m0:#2E3644;--h1:#FBD9CE}}
+:root[data-theme="dark"]{color-scheme:dark;--burn:#FF8A3D;--bg:#0D1117;--surface:#161B22;--raise:#232A35;--ink:#E8EDF2;--muted:#9AA5B1;--line:#232A35;--cardline:transparent;--track:#232A35;--accent:#34D399;--on-accent:#0D1117;--pro:#6CB4FF;--carb:#F2B84B;--fat:#B79CFF;--good:#34D399;--move:#F2B84B;--c3:#B79CFF;--over:#FF7B70;--sk1:#7A675E;--sk2:#52443E;--mb:#232A35;--m0:#2E3644;--h1:#FBD9CE}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 "DM Sans",system-ui,sans-serif;padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
@@ -175,7 +175,7 @@ form[data-form="ex"][hidden]{display:none}.mdet{margin-top:10px;border-top:1px s
 nav button{padding:8px 2px;font-size:11px}
 .vw{overflow:hidden;border-radius:var(--r)}.vw::after{content:"";position:absolute;left:10%;right:10%;top:25%;bottom:25%;border:2px solid rgba(255,255,255,.9);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.38);pointer-events:none}
 #scanmsg{text-align:center;max-width:560px;margin:0}
-</style>
+.trio b.burn{color:var(--burn)}.bal{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:center;font-size:12px;margin-top:-6px;text-align:center}.balp{padding:6px 12px;border-radius:999px;background:var(--raise);font-weight:700;font-size:14px}.balp.def{color:var(--accent)}.balp.sur{color:var(--over)}</style>
 </head>
 <body>
 <main id="app"></main>
@@ -3093,12 +3093,15 @@ const ICO={plus:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" str
  lift:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>'};
 const fmtK=v=>Math.round(v).toLocaleString('en-GB');
 
+function actK(dt){const d=day(dt);if(d.hs&&d.hs.kcal!=null&&isFinite(+d.hs.kcal))return Math.max(0,Math.round(+d.hs.kcal));return Math.max(0,Math.round(totals(dt).burn||0))}
+function balPill(t,dt){const r=S.profile?calcPlan(S.profile):{msg:1};if(r.msg||!r.bmr)return '';const isT=dt===today(),nw=new Date(),frac=isT?(nw.getHours()*60+nw.getMinutes())/1440:dt>today()?0:1,rest=Math.round(r.bmr*frac),act=actK(dt),bal=Math.round(t.cal-rest-act);
+ return `<div class="bal"><span class="balp ${bal>0?'sur':'def'}">${bal>0?'Surplus':'Deficit'} ${fmtK(Math.abs(bal))} kcal</span><span class="muted">${isT?'so far: ':''}resting ${fmtK(rest)} + active ${fmtK(act)}</span></div>`}
 let EXP={};
 function diary(){
  const t=totals(date),g=S.goal,d=day(date),budget=g.cal+t.burn,left=Math.round(budget-t.cal);
- const C=2*Math.PI*58,pct=budget>0?Math.min(1,t.cal/budget):0,now=date===today()?autoMeal():'';
- let h=dateBar()+streakChip()+`<button class="primary scanbtn" data-act="qscan">${ICO.scan}Scan a barcode</button>`+bkNudge()+(showSumOnDiary()?summaryCard(true):'')+`<section class="card hero" aria-label="Calories"><div class="ring"><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="58" fill="none" stroke="var(--track)" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="${left<0?'var(--over)':'var(--accent)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-pct)).toFixed(1)}"/></svg><div class="mid"><span class="num ${left<0?'over':''}">${fmtK(Math.abs(left))}</span><small>${left<0?'kcal over':'kcal remaining'}</small></div></div>
- <div class="trio"><div><b>${fmtK(g.cal)}</b>Goal</div><div><b>${fmtK(t.cal)}</b>Eaten</div><div><b class="good">+${fmtK(t.burn)}</b>${t.fromHealth?'Active (Health)':'Exercise'}</div></div>
+ const C=2*Math.PI*58,pct=budget>0?Math.min(1,t.cal/budget):0,bpc=budget>0?Math.min(1,actK(date)/budget):0,now=date===today()?autoMeal():'';
+ let h=dateBar()+streakChip()+`<button class="primary scanbtn" data-act="qscan">${ICO.scan}Scan a barcode</button>`+bkNudge()+(showSumOnDiary()?summaryCard(true):'')+`<section class="card hero" aria-label="Calories"><div class="ring"><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="58" fill="none" stroke="var(--track)" stroke-width="12"/>${bpc>0?`<circle class="burnarc" cx="70" cy="70" r="58" fill="none" stroke="var(--burn)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C*bpc).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-(C-C*bpc)).toFixed(1)}"/>`:''}<circle cx="70" cy="70" r="58" fill="none" stroke="${left<0?'var(--over)':'var(--accent)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-pct)).toFixed(1)}"/></svg><div class="mid"><span class="num ${left<0?'over':''}">${fmtK(Math.abs(left))}</span><small>${left<0?'kcal over':'kcal remaining'}</small></div></div>
+ <div class="trio"><div><b>${fmtK(g.cal)}</b>Goal</div><div><b>${fmtK(t.cal)}</b>Eaten</div><div><b class="burn">${fmtK(actK(date))}</b>Burned</div></div>${balPill(t,date)}
  <div class="hmac">${hBar(t.p,g.p,'var(--pro)','Protein')}${hBar(t.c,g.c,'var(--carb)','Carbs')}${hBar(t.f,g.f,'var(--fat)','Fat')}</div></section>
  ${dTiles()}<section class="card meals" aria-label="Meals">`;
  MEALS.forEach(m=>{
@@ -3129,7 +3132,7 @@ function dTiles(){const isT=date===today();if(isT&&S.hsWait&&Date.now()-S.hsWait
  if(dTile==='weight')h+=weightCard();else if(dTile==='water')h+=waterCard();else if(dTile==='steps')h+=stepsCard();
  return h}
 /* App version: set at each release (keep in step with the sw.js cache name). Shows which version this phone is running. */
-const APP_VER='v29',APP_RELEASED='2026-12-02T11:15';
+const APP_VER='v30',APP_RELEASED='2026-12-02T11:30';
 function hsLastLine(){const w=new Date(APP_RELEASED);
  return `<p class="muted stlast">Tally ${APP_VER} · released ${w.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} at ${w.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</p>`}
 
