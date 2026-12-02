@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Tally: calories and workouts</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -54,6 +54,8 @@ form .full{grid-column:1/-1}
 label{display:grid;gap:2px;font-size:13px;color:var(--muted)}
 label[hidden]{display:none}
 input,select{font:inherit;color:var(--ink);background:var(--raise);border:1px solid transparent;border-radius:12px;padding:10px;min-height:44px;width:100%}
+input,select,textarea{font-size:max(16px,1em)}
+html{touch-action:manipulation}
 input:focus{border-color:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
 .chips button{padding:6px 12px;min-height:36px;border-radius:999px;font-size:14px;background:var(--raise);border-color:transparent;max-width:100%}
@@ -3109,7 +3111,7 @@ function diary(){
  if(!d.ex.length&&!done)h+='<div class="exrow muted">No exercise logged</div>';
  return h+`<button class="linkbtn" data-act="gowk">${d.ex.length||done?'Open workouts':'+ Log a workout'}</button></section>`+hsLastLine()}
 /* App version: set at each release (keep in step with the sw.js cache name). Shows which version this phone is running. */
-const APP_VER='v26',APP_RELEASED='2026-12-01T23:34';
+const APP_VER='v27',APP_RELEASED='2026-12-02T07:55';
 function hsLastLine(){const w=new Date(APP_RELEASED);
  return `<p class="muted stlast">Tally ${APP_VER} · released ${w.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} at ${w.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</p>`}
 
@@ -4274,6 +4276,10 @@ async function decodeFile(file){
 }
 render();
 </script>
-<script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})});
+// No zooming: block pinch (iOS gesture events) and two-finger moves
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+</script>
 </body>
 </html>
