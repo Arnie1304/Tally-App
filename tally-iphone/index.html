@@ -84,7 +84,7 @@ input:focus{border-color:var(--accent)}
 .mlrow{display:flex;align-items:center;gap:12px;padding:12px 0}
 .mtap{flex:1;min-width:0;border:0;background:none;padding:2px 0;text-align:left;border-radius:8px}
 .mtap .l1{display:flex;justify-content:space-between;gap:8px}.mtap .l1 span{font-variant-numeric:tabular-nums}
-.mtap .l2{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtap .l2{display:block;max-width:100%;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plus{width:44px;height:44px;flex:none;padding:0;border:0;border-radius:22px;background:var(--raise);color:var(--accent);display:grid;place-items:center}
 .plus.now{background:var(--accent);color:var(--on-accent)}
 .mbody{padding:0 0 10px}.mbody .item:first-child{border-top:0}
@@ -3129,7 +3129,7 @@ function dTiles(){const isT=date===today();if(isT&&S.hsWait&&Date.now()-S.hsWait
  if(dTile==='weight')h+=weightCard();else if(dTile==='water')h+=waterCard();else if(dTile==='steps')h+=stepsCard();
  return h}
 /* App version: set at each release (keep in step with the sw.js cache name). Shows which version this phone is running. */
-const APP_VER='v28',APP_RELEASED='2026-12-02T09:21';
+const APP_VER='v29',APP_RELEASED='2026-12-02T11:15';
 function hsLastLine(){const w=new Date(APP_RELEASED);
  return `<p class="muted stlast">Tally ${APP_VER} · released ${w.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} at ${w.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</p>`}
 
