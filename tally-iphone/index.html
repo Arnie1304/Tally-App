@@ -3162,7 +3162,7 @@ function dTiles(){const isT=date===today();if(isT&&S.hsWait&&Date.now()-S.hsWait
  if(dTile==='weight')h+=weightCard();else if(dTile==='water')h+=waterCard();else if(dTile==='steps')h+=stepsCard();
  return h}
 /* App version: set at each release (keep in step with the sw.js cache name). Shows which version this phone is running. */
-const APP_VER='v31',APP_RELEASED='2026-12-03T20:25';
+const APP_VER='v32',APP_RELEASED='2026-12-03T20:33';
 function hsLastLine(){const w=new Date(APP_RELEASED);
  return `<p class="muted stlast">Tally ${APP_VER} · released ${w.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} at ${w.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</p>`}
 
@@ -4096,7 +4096,7 @@ document.addEventListener('click',e=>{
   case'smsave':saveMealDo();break;
   case'mealadd':mealAdd(+d.i);break;
   case'recadd':recAdd(d.id);break;
-  case'gorec':openMeal=null;view='recipes';render();window.scrollTo(0,0);break;
+  case'gorec':openMeal=null;view='recipes';RTAB='mine';render();window.scrollTo(0,0);break;
   case'mealdel':{const M=(S.meals||[])[+d.i];if(M){S.meals.splice(+d.i,1);save();drawAddSheet()}break}
   case'gowk':view='workouts';wk='log';render();window.scrollTo(0,0);break;
   case'cancel':openMeal=null;render();break;
@@ -4108,6 +4108,7 @@ document.addEventListener('click',e=>{
   case'search':searchFood();break;
   case'quick':{const x=qList[+d.i];if(x){const m=openMeal;openMeal=null;addFood(m,x)}break}
   case'logrec':{const r=(S.recipes||[]).find(r=>r.id===d.id),n=num(document.getElementById('rs-'+d.id).value)||1;if(r){view='diary';addFood(autoMeal(),Object.assign({name:r.name,st:'1 portion'},recTot(r)),n)}break}
+  case'rtab':RTAB=d.r==='mine'?'mine':'rec';RXO=null;render();window.scrollTo(0,0);break;
   case'rxm':RXF.m=d.v;RXO=null;render();break;
   case'rxt':RXF.t=RXF.t===d.v?'':d.v;RXO=null;render();break;
   case'rxopen':RXO=RXO===d.id?null:d.id;render();break;
@@ -4282,7 +4283,7 @@ function quickChips(){
  qList=out;if(!out.length)return'';
  return `<div class="full"><div class="muted">Recent foods and recipes. Tap to add.</div><div class="chips">${out.map((x,i)=>`<button type="button" data-act="quick" data-i="${i}">${esc(x.name)} · ${Math.round(x.cal)}</button>`).join('')}</div></div>`}
 /* v31: recommended recipes (nutrition from the built-in UK CoFID table, per serving) */
-let RX=null,RXF={m:'All',t:''},RXO=null;
+let RX=null,RXF={m:'All',t:''},RXO=null,RTAB='rec';
 function rxAll(){if(RX)return RX;try{RX=JSON.parse(document.getElementById('rx-data').textContent)}catch(e){RX=[]}return RX}
 const RXM=['All','Breakfast','Lunch','Dinner','Snacks','Desserts'],RXT=['High protein','Low calorie','Calorie dense'];
 function rxSaved(r){return (S.recipes||[]).some(x=>x.from===r.id)}
@@ -4299,12 +4300,14 @@ function rxCard(r){const t=recTot(r),op=RXO===r.id,tg=r.tags.map(x=>`<span class
   <button type="button" class="rxsave" data-act="rxsave" data-id="${r.id}"${rxSaved(r)?' disabled':''}>${rxSaved(r)?'✓ In My recipes':'Save to My recipes'}</button></div>`}
  return h+'</div>'}
 function rxSection(){const L=rxAll().filter(r=>(RXF.m==='All'||r.meal===RXF.m)&&(!RXF.t||r.tags.includes(RXF.t)));
- return `<section class="card rxs"><h2 style="font-size:17px">Recommended</h2><p class="muted" style="margin:2px 0 10px">Full recipes with calories worked out per serving. Save one to change it, or log it straight away.</p>
+ return `<section class="card rxs"><p class="muted" style="margin:0 0 10px">Full recipes with calories worked out per serving. Save one to change it, or log it straight away.</p>
  <div class="rxchips" role="group" aria-label="Meal">${RXM.map(m=>`<button type="button" class="chip${RXF.m===m?' on':''}" data-act="rxm" data-v="${m}" aria-pressed="${RXF.m===m}">${m}</button>`).join('')}</div>
  <div class="rxchips" role="group" aria-label="Type">${RXT.map(x=>`<button type="button" class="chip sm${RXF.t===x?' on':''}" data-act="rxt" data-v="${x}" aria-pressed="${RXF.t===x}">${x}</button>`).join('')}</div>
  ${L.length?L.map(rxCard).join(''):'<p class="muted">Nothing matches. Try another filter.</p>'}</section>`}
 function recipes(){
- const R=S.recipes||[];let h='<div class="top"><h1>Recipes</h1></div>'+rxSection()+'<section class="card"><h2 style="font-size:17px">My recipes</h2>';
+ const R=S.recipes||[];const seg=`<div class="seg" role="group" aria-label="Recipe sections">${[['rec','Recommended'],['mine','My recipes']].map(([k,n])=>`<button data-act="rtab" data-r="${k}" aria-pressed="${RTAB===k}">${n}${k==='mine'&&R.length?` (${R.length})`:''}</button>`).join('')}</div>`;
+ if(RTAB==='rec')return '<div class="top"><h1>Recipes</h1></div>'+seg+rxSection();
+ let h='<div class="top"><h1>Recipes</h1></div>'+seg+'<section class="card"><h2 style="font-size:17px">My recipes</h2>';
  if(!R.length)h+='<div class="empty">No recipes yet. Build one below.</div>';
  R.forEach(r=>{const t=recTot(r);h+=`<div class="item"><div class="grow"><div><b>${esc(r.name)}</b></div><div class="muted">${Math.round(t.cal)} kcal per serving · P ${Math.round(t.p)} C ${Math.round(t.c)} F ${Math.round(t.f)}</div></div><input id="rs-${r.id}" type="number" min="0.25" step="any" value="1" style="width:64px" aria-label="Servings to log"><button class="primary" data-act="logrec" data-id="${r.id}" style="min-height:40px">Log</button><button class="x" data-act="delrec" data-id="${r.id}" aria-label="Delete ${esc(r.name)}">×</button></div>`});
  h+=`<p class="muted" style="margin:8px 0 0">Log adds the servings to the meal that fits the time of day.</p></section><section class="card"><h2 style="font-size:17px">Build a recipe</h2><div class="rgrid"><label>Name<input id="rcname" maxlength="50" placeholder="Chicken curry" value="${esc(dr.name)}"></label><label>Makes (servings)<input id="rcserv" type="number" min="1" step="any" value="${dr.servings}"></label></div>`;
