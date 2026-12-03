@@ -191,7 +191,7 @@ nav button{padding:8px 2px;font-size:11px}
 .rxsteps{margin:0;padding:0;list-style:none;counter-reset:st;font-size:14px;line-height:1.5}.rxsteps li{counter-increment:st;position:relative;padding-left:34px;margin-bottom:10px}.rxsteps li::before{content:counter(st);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--mc) 16%,transparent);color:var(--mc);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
 .rxtip{font-size:13px;background:var(--raise);border-radius:12px;padding:10px 12px;margin:6px 0 12px}.rxtip b{margin-right:4px}
 .rxlogbox{background:var(--raise);border-radius:14px;padding:12px}.rxlt{margin:0 0 8px;font-weight:700;font-size:14px}.rxlog{display:flex;gap:8px;align-items:center}.rxlog input{width:68px;text-align:center}.rxlog input,.rxlog select{background:var(--surface);border:1px solid var(--cardline)}.rxlog label:last-child{flex:1;min-width:0}.rxlog select{width:100%}.rxx{font-size:13px;white-space:nowrap}.rxlogbtn{width:100%;margin-top:10px;min-height:46px}
-.rxsave{width:100%;margin-top:8px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--accent);font-weight:700}.rxsave:disabled{color:var(--muted)}</style>
+.rxsave{width:100%;margin-top:8px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--accent);font-weight:700}.rxsave:disabled{color:var(--muted)}.gotoday{display:flex;justify-content:center;margin:-6px 0 10px}.gotoday button{min-height:34px;padding:4px 14px;border-radius:999px;border:0;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:700;font-size:13px}.welcome .wch{font-size:19px;margin:4px 0 8px}.wsteps{margin:0 0 6px;padding-left:20px;font-size:14px;line-height:1.45}.wsteps li{margin-bottom:10px}.wsteps li button{display:block;width:100%;margin-top:8px;min-height:44px}.fdtog{min-height:46px;border-radius:14px;border:1px dashed var(--line);background:none;color:var(--accent);font-weight:700;margin-top:4px}.fdet{display:contents}.fdet.shut{display:none}.starthere{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:700;vertical-align:2px}</style>
 </head>
 <body>
 <main id="app"></main>
@@ -3102,7 +3102,7 @@ function dateBar(){
  const d=parse(date),t=date===today(),y=date===shift(today(),-1);
  const label=t?'Today':y?'Yesterday':d.toLocaleDateString(undefined,{weekday:'long'});
  const sub=d.toLocaleDateString(undefined,{weekday:t||y?'short':undefined,day:'numeric',month:'short'});
- return `<div class="datebar"><button data-act="prev" aria-label="Previous day">‹</button><div><b>${label}</b><small>${sub}</small></div><button data-act="next" aria-label="Next day" ${date>=today()?'disabled':''}>›</button></div>`}
+ return `<div class="datebar"><button data-act="prev" aria-label="Previous day">‹</button><div><b>${label}</b><small>${sub}</small></div><button data-act="next" aria-label="Next day" ${date>=today()?'disabled':''}>›</button></div>${t?'':'<div class="gotoday"><button type="button" data-act="gotoday">↩ Back to today</button></div>'}`}
 
 const ICO={plus:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
  scan:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8V5h3M17 4h3v4M20 16v4h-3M7 20H4v-4M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>',
@@ -3141,11 +3141,13 @@ function planCheckCard(){const c=planCheck();if(!c||Math.abs(c.diff)<100||(S.ciS
  return `<section class="card pcheck"><div class="wtag">Plan check-in</div><h2 class="pch">Your target could be ${fmtK(c.nt)} kcal</h2><p class="muted" style="margin:6px 0 0">Over the last 4 weeks you ate about ${fmtK(c.avgIn)} kcal a day (${c.days} days logged) and your weight trend moved ${wk(c.rate)}. Your plan expected ${wk(c.exp)}. That puts your real maintenance at about ${fmtK(c.maint)} kcal, so ${c.diff<0?'a lower':'a higher'} target keeps you on pace.</p>
  <div class="pcbtn"><button type="button" class="primary" data-act="ciapply" data-v="${c.nt}">Use ${fmtK(c.nt)} kcal</button><button type="button" data-act="cisnooze">Not now</button></div><p class="muted" style="font-size:12px;margin:8px 0 0">Only as good as your logging, so it works best when you log everything most days.</p></section>`}
 let PERS=null;try{navigator.storage&&navigator.storage.persisted&&navigator.storage.persisted().then(v=>{PERS=!!v}).catch(()=>{})}catch(e){}
+function welcomeCard(){if(S.profile&&S.profile.age||S.welcomeDone)return '';if(Object.values(S.days||{}).some(x=>x.food&&x.food.length))return '';
+ return `<section class="card welcome"><div class="wtag">Welcome to Tally</div><h2 class="wch">Three quick steps to get started</h2><ol class="wsteps"><li><b>Get your daily target.</b> Answer a few questions and Tally works out your calories and macros.<button type="button" class="primary" data-act="wplan">Set up my plan</button></li><li><b>Log what you eat.</b> Tap <b>+</b> next to a meal, scan a barcode, or pick a recipe.</li><li><b>Back up once a week.</b> Your data stays on this phone, so save a copy from Goals › Backup &amp; data.</li></ol><button type="button" class="linkbtn" data-act="wdone">Got it, hide this</button></section>`}
 let EXP={};
 function diary(){
  const t=totals(date),g=S.goal,d=day(date),budget=g.cal+t.burn,left=Math.round(budget-t.cal);
  const C=2*Math.PI*58,pct=budget>0?Math.min(1,t.cal/budget):0,bpc=budget>0?Math.min(1,actK(date)/budget):0,now=date===today()?autoMeal():'';
- let h=dateBar()+streakChip()+`<button class="primary scanbtn" data-act="qscan">${ICO.scan}Scan a barcode</button>`+bkNudge()+(showSumOnDiary()?summaryCard(true):'')+`<section class="card hero" aria-label="Calories"><div class="ring"><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="58" fill="none" stroke="var(--track)" stroke-width="12"/>${bpc>0?`<circle class="burnarc" cx="70" cy="70" r="58" fill="none" stroke="var(--burn)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C*bpc).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-(C-C*bpc)).toFixed(1)}"/>`:''}<circle cx="70" cy="70" r="58" fill="none" stroke="${left<0?'var(--over)':'var(--accent)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-pct)).toFixed(1)}"/></svg><div class="mid"><span class="num ${left<0?'over':''}">${fmtK(Math.abs(left))}</span><small>${left<0?'kcal over':'kcal remaining'}</small></div></div>
+ let h=dateBar()+streakChip()+`<button class="primary scanbtn" data-act="qscan">${ICO.scan}Scan a barcode</button>`+welcomeCard()+bkNudge()+(showSumOnDiary()?summaryCard(true):'')+`<section class="card hero" aria-label="Calories"><div class="ring"><svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="58" fill="none" stroke="var(--track)" stroke-width="12"/>${bpc>0?`<circle class="burnarc" cx="70" cy="70" r="58" fill="none" stroke="var(--burn)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C*bpc).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-(C-C*bpc)).toFixed(1)}"/>`:''}<circle cx="70" cy="70" r="58" fill="none" stroke="${left<0?'var(--over)':'var(--accent)'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-pct)).toFixed(1)}"/></svg><div class="mid"><span class="num ${left<0?'over':''}">${fmtK(Math.abs(left))}</span><small>${left<0?'kcal over':'kcal remaining'}</small></div></div>
  <div class="trio"><div><b>${fmtK(g.cal)}</b>Goal</div><div><b>${fmtK(t.cal)}</b>Eaten</div><div><b class="burn">${fmtK(actK(date))}</b>Burned</div></div>${balPill(t,date)}
  <div class="hmac">${hBar(t.p,g.p,'var(--pro)','Protein')}${hBar(t.c,g.c,'var(--carb)','Carbs')}${hBar(t.f,g.f,'var(--fat)','Fat')}</div></section>
  ${dTiles()}<section class="card meals" aria-label="Meals">`;
@@ -3178,7 +3180,7 @@ function dTiles(){const isT=date===today();if(isT&&S.hsWait&&Date.now()-S.hsWait
  if(dTile==='weight')h+=weightCard();else if(dTile==='water')h+=waterCard();else if(dTile==='steps')h+=stepsCard();
  return h}
 /* App version: set at each release (keep in step with the sw.js cache name). Shows which version this phone is running. */
-const APP_VER='v33',APP_RELEASED='2026-12-03T21:07';
+const APP_VER='v34',APP_RELEASED='2026-12-03T22:44';
 function hsLastLine(){const w=new Date(APP_RELEASED);
  return `<p class="muted stlast">Tally ${APP_VER} · released ${w.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})} at ${w.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</p>`}
 
@@ -3460,7 +3462,7 @@ function strength(){
   <div class="sthead" aria-hidden="true"><span>Set</span><span>Previous</span><span>kg</span><span>Reps</span><span></span></div>`;
   e.sets.forEach((s,j)=>{const p=pv[j]||null,pb=s.done&&be>0&&Math.abs(e1rm(s.w,s.r)-be)<0.01;
    h+=`<div class="setrow${s.done?' on':''}"><span class="sn">${pb?'<span class="pb" title="Personal best">PB</span>':j+1}</span><span class="prev">${p?fmtN(p.w)+' × '+p.r:'–'}</span><input data-set="${e.id}:${j}:w" type="number" min="0" step="any" inputmode="decimal" value="${s.w||''}" placeholder="${p&&p.w?fmtN(p.w):'kg'}" aria-label="Set ${j+1} weight in kg"><input data-set="${e.id}:${j}:r" type="number" min="0" step="1" inputmode="numeric" value="${s.r||''}" placeholder="${p&&p.r?p.r:'reps'}" aria-label="Set ${j+1} reps"><button data-act="tog" data-id="${e.id}" data-j="${j}" aria-pressed="${s.done}" aria-label="Set ${j+1} done"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></button></div>`});
-  h+=`<div class="exft"><button data-act="addset" data-id="${e.id}">+ Add set</button><button data-act="delset" data-id="${e.id}" aria-label="Remove last set of ${esc(e.ex)}"${e.sets.length>1?'':' disabled'}>− Set</button><span class="muted">${nd} / ${e.sets.length} done</span></div></section>`});
+  h+=`<div class="exft"><button data-act="addset" data-id="${e.id}">+ Add set</button><button data-act="delset" data-id="${e.id}" aria-label="Remove last set of ${esc(e.ex)}"${e.sets.length>1?'':' disabled'}>Remove set</button><span class="muted">${nd} / ${e.sets.length} done</span></div></section>`});
  return h+`<button type="button" class="addexb" data-act="pkopen">+ Add exercise</button><p class="muted" style="font-size:12px;margin:8px 4px 14px;text-align:center">Ticking a set starts a ${mmss(restDur())} rest timer. Grey numbers are what you did last time.</p>`}
 /* Exercise picker sheet (#xsheet) */
 const PK={open:false,q:'',m:'all',after:false};
@@ -3536,7 +3538,7 @@ document.addEventListener('input',e=>{const t=e.target;
 function workouts(){
  if(wk!=='routines')wk='log';const T=[['log','Log'],['routines','Routines']];
  const seg=`<div class="seg" role="group" aria-label="Workout sections">${T.map(t=>`<button data-act="wk" data-w="${t[0]}" aria-pressed="${wk===t[0]}">${t[1]}</button>`).join('')}</div>`;
- return seg+(wk==='log'?dateBar()+strength()+cardio().replace(dateBar(),'')+muscles():routines()+myExercisesCard())}
+ return '<div class="top"><h1>Workouts</h1></div>'+seg+(wk==='log'?dateBar()+strength()+cardio().replace(dateBar(),'')+muscles():routines()+myExercisesCard())}
 function cardio(){
  const d=day(date),t=totals(date);
  let h=dateBar()+`<div class="slab">Cardio &amp; other</div><section class="card"><div class="mealhead"><h2 style="font-size:17px">Activities</h2><span class="muted">${t.min} min · ${Math.round(t.logged)} kcal</span></div>`;
@@ -3641,7 +3643,7 @@ function goals(){const g=S.goal;if(bkPending)gSec='backup';const P=S.profile,r=P
  return `<div class="top"><h1>Goals</h1></div><section class="card gsum"><div class="gsh"><div><div class="wtag">Daily target</div><div class="gbig">${fmtK(g.cal)} <small>kcal</small></div></div><button type="button" data-act="gsec" data-k="manual" aria-expanded="${gSec==='manual'}">${gSec==='manual'?'Close':'Edit'}</button></div>
  <div class="wst3"><div><span>Protein</span><b>${g.p} g</b></div><div><span>Carbs</span><b>${g.c} g</b></div><div><span>Fat</span><b>${g.f} g</b></div></div>
  <p class="muted" style="margin:10px 0 0;font-size:13px">${planTxt}Exercise adds to what you can eat.</p>${gSec==='manual'?`<div class="gpanel">${manualGoalsCard()}</div>`:''}</section>
- ${planCheckCard()}<section class="card glist">${row('plan',S.profile&&S.profile.age?'Get a new plan':'Get a plan','Age, height, weight, goal and pace')}${row('water','Water',waterGoal().toLocaleString('en-GB')+' ml a day')}
+ ${planCheckCard()}<section class="card glist">${row('plan',S.profile&&S.profile.age?'Get a new plan':'Get a plan <span class="starthere">Start here</span>','Age, height, weight, goal and pace')}${row('water','Water',waterGoal().toLocaleString('en-GB')+' ml a day')}
  <button type="button" class="grow-row" data-act="hshelp"><span class="grow"><b>Steps &amp; activity</b><span class="muted">${stepGoal().toLocaleString('en-GB')} steps · ${kcalGoal()} kcal active · Health shortcut</span></span><span class="chev" aria-hidden="true">›</span></button>
  ${row('backup','Backup &amp; data',(S.lastBackup?'Last backup '+fmtDay(S.lastBackup):'No backup yet')+' · export, import, safety copy')}</section>
  <p class="muted" style="font-size:11px;margin:14px 4px 0">Food data: UK values from McCance and Widdowson’s The Composition of Foods Integrated Dataset 2021 (Public Health England), containing public sector information licensed under the Open Government Licence v3.0. Branded foods from Open Food Facts (Open Database License).</p>`}
@@ -3768,7 +3770,8 @@ document.addEventListener('input',e=>{if(e.target.id==='cxn')CX.n=e.target.value
 document.addEventListener('change',e=>{if(e.target.id==='cxp'){CX.n=(document.getElementById('cxn')||{}).value||CX.n;CX.p=e.target.value;CX.q=CX.q.filter(k=>k!==CX.p);cxDraw()}});
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#wsheet')){const v=wRead();if(v>0)WS.kg=v}});
 /* Add sheet (Dec 2026): the add-food form lives in a bottom sheet with Copy yesterday, Recent, Favourites (S.favs) and Quick add */
-let atab='recent',fromQ=false;
+let atab='recent',fromQ=false,FDO=false;
+function fdOpen(){FDO=true;const b=document.querySelector('#asheet .fdtog'),d=document.querySelector('#asheet .fdet');if(b)b.remove();if(d)d.classList.remove('shut')}
 const STAR=on=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="${on?'var(--carb)':'none'}" stroke="${on?'var(--carb)':'currentColor'}" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`;
 const favKey=n=>normQ(n);
 const isFav=n=>(S.favs||[]).some(f=>favKey(f.name)===favKey(n));
@@ -3790,10 +3793,10 @@ function addSheet(m){const Y=yMeal(m),yk=Y.reduce((a,x)=>a+x.cal,0);quickChips()
  <div class="full asq"><button type="button" data-act="mscan">${ICO.scan}<b>Scan barcode</b><small>Use the camera</small></button>${Y.length?`<button type="button" class="cp" data-act="copyy" data-meal="${m}"><b>Copy yesterday</b><small>${m} · ${Y.length} ${Y.length===1?'food':'foods'} · ${fmtK(yk)} kcal</small></button>`:`<button type="button" disabled><b>Copy yesterday</b><small>Nothing at ${m} yesterday</small></button>`}</div>
  <div class="full seg" role="group" aria-label="Add from">${[['recent','Recent'],['fav','Favourites'],['meals','Custom'],['quick','Quick add']].map(([k,n])=>`<button type="button" data-act="atab" data-t="${k}" aria-pressed="${atab===k}">${n}</button>`).join('')}</div>
  <div class="full">${body}</div>
- <h3 class="full ashr">Food details</h3>
+ ${FDO?'':'<button type="button" class="full fdtog" data-act="fdtog">✎ Type in a food yourself</button>'}<div class="fdet${FDO?'':' shut'}"><h3 class="full ashr">Food details</h3>
  <label class="full">Food<input name="name" required maxlength="60" placeholder="Greek yogurt"></label>${srvFields()}
  <label>Calories<input name="cal" type="number" min="0" step="any" inputmode="decimal" required></label><label>Protein g<input name="p" type="number" min="0" step="any" inputmode="decimal"></label><label>Carbs g<input name="c" type="number" min="0" step="any" inputmode="decimal"></label><label>Fat g<input name="f" type="number" min="0" step="any" inputmode="decimal"></label>
- <div class="full" id="tlbox"></div><button class="primary full" type="submit">Add food</button></form></div>`}
+ <div class="full" id="tlbox"></div><button class="primary full" type="submit">Add food</button></div></form></div>`}
 /* Custom meals = your recipes (per serving, kept in S.recipes) + meals saved from the Diary (S.meals) */
 function customMeals(){const R=S.recipes||[],M=S.meals||[];let h='<p class="cmh">Add a custom meal</p>';
  if(!R.length&&!M.length)return h+'<p class="muted">Recipes you make on the Recipes tab, and meals you save from the Diary, show here so you can add them again with one tap.</p><button type="button" class="linkbtn" data-act="gorec">+ Make a recipe</button>';
@@ -4052,7 +4055,7 @@ document.addEventListener('click',e=>{
   case'prev':date=shift(date,-1);openMeal=null;render();break;
   case'next':if(date<today()){date=shift(date,1);openMeal=null;render()}break;
   case'goto':date=d.date;view='diary';render();window.scrollTo(0,0);break;
-  case'open':openMeal=d.meal;EXP[d.meal]=1;render();break;
+  case'open':FDO=false;openMeal=d.meal;EXP[d.meal]=1;render();break;
   case'exp':if(openMeal===d.meal){openMeal=null;EXP[d.meal]=0}else{EXP[d.meal]=!EXP[d.meal]}render();break;
   case'bkexport':bkExport();break;
   case'bkauto':{let au=null;try{au=JSON.parse(localStorage.getItem('tally:v1:auto')||'null')}catch(e){}if(au&&au.data){bkPending={data:au.data,when:au.at};render();const el=document.getElementById('backup');if(el)el.scrollIntoView({block:'center'})}break}
@@ -4082,6 +4085,10 @@ document.addEventListener('click',e=>{
   case'wremove':wRemove();break;
   case'wclose':document.getElementById('wsheet').hidden=true;render();break;
   case'ptab':ptab=d.p;render();break;
+  case'wplan':view='goals';gSec='plan';render();window.scrollTo(0,0);break;
+  case'wdone':S.welcomeDone=1;save();render();break;
+  case'fdtog':{fdOpen();const i=document.querySelector('#asheet [name=name]');if(i){i.focus();i.scrollIntoView({block:'center',behavior:'smooth'})}}break;
+  case'gotoday':date=today();openMeal=null;render();window.scrollTo(0,0);break;
   case'gobal':view='week';ptab='cal';openMeal=null;render();window.scrollTo(0,0);break;
   case'ciapply':{const v=Math.round(num(d.v));if(v>=1000&&v<=6000){const p=S.goal.p||0,f=Math.round(v*.27/9/5)*5;S.goal={cal:v,p,f,c:Math.max(0,Math.round((v-p*4-f*9)/4/5)*5)};S.ciSnooze=shift(today(),14);save();render();toast('Daily target set to '+fmtK(v)+' kcal',1)}}break;
   case'cisnooze':S.ciSnooze=shift(today(),14);save();render();break;
@@ -4178,6 +4185,7 @@ document.addEventListener('click',e=>{
 function calc(f){if(f.dataset.rate&&f.min.value)f.cal.value=Math.round(Number(f.dataset.rate)*Number(f.min.value))}
 document.addEventListener('input',e=>{const f=e.target.form;if(!f||f.dataset.form!=='ex')return;
  if(e.target.name==='min')calc(f);if(e.target.name==='cal')delete f.dataset.rate});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.name==='q'&&t.form&&(t.form.dataset.form==='food'||t.form.dataset.form==='ring')){e.preventDefault();const b=t.form.querySelector('[data-act="search"]');if(b)b.click()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),k=f.dataset.form,id=Date.now()+Math.random();
  if(k==='food'){lastAdd={d:date,id};const code=String(v.code||'').replace(/\D/g,''),amt=num(v.amt)||100;if(code){S.codes=S.codes||{};S.codes[code]={name:v.name.trim(),per100:{cal:num(v.cal)*100/amt,p:num(v.p)*100/amt,c:num(v.c)*100/amt,f:num(v.f)*100/amt,su:nz(v.su)!=null?nz(v.su)*100/amt:null,fi:nz(v.fi)!=null?nz(v.fi)*100/amt:null,sa:nz(v.sa)!=null?nz(v.sa)*100/amt:null},srv:num(v.sg)||100,st:f.dataset.st||''}}openMeal=null;mut(x=>x.food.push(Object.assign({id,meal:f.dataset.meal,name:v.name.trim(),cal:num(v.cal),p:r1(num(v.p)),c:r1(num(v.c)),f:r1(num(v.f)),sv:num(v.sv)||1,sg:num(v.sg)||null,st:f.dataset.st||''},xtra(v))))}
  if(k==='ex')mut(x=>x.ex.push({id,name:v.name.trim(),min:num(v.min),cal:num(v.cal)}));
@@ -4190,7 +4198,7 @@ const svTxt=(sv,sg)=>fmtN(sv)+(sv==1?' serving':' servings')+(sg?' ('+fmtN(sv*sg
 const stepSv=(v,dir)=>{v=v||0;return r1(dir>0?(v<1?v+0.25:v+0.5):(v>1?v-0.5:Math.max(0.25,v-0.25)))};
 const srvFields=()=>`<label class="full">Servings<span class="bc step"><button type="button" data-act="svm" aria-label="Fewer servings">−</button><input name="sv" type="number" min="0.1" step="any" value="1" inputmode="decimal"><button type="button" data-act="svp" aria-label="More servings">+</button></span></label><label class="full">Serving size (g)<input name="sg" type="number" min="1" step="any" value="100" inputmode="decimal"></label><div class="full muted srvnote"></div><input type="hidden" name="amt" value="100">`;
 function grams(f){return r1((num(f.sv&&f.sv.value)||0)*(num(f.sg&&f.sg.value)||100))}
-function setServing(f,g,label){g=num(g);if(f.sg)f.sg.value=g?r1(g):100;if(f.sv)f.sv.value=1;f.dataset.st=g?(label||(r1(g)+' g')):'';f.dataset.nosrv=g?'':'1'}
+function setServing(f,g,label){fdOpen();g=num(g);if(f.sg)f.sg.value=g?r1(g):100;if(f.sv)f.sv.value=1;f.dataset.st=g?(label||(r1(g)+' g')):'';f.dataset.nosrv=g?'':'1'}
 function srvNote(f){const n=f.querySelector('.srvnote');if(!n)return;const sv=num(f.sv&&f.sv.value),sg=num(f.sg&&f.sg.value)||100;n.textContent=(f.dataset.nosrv?'No serving size listed, so 1 serving = 100 g. Change it if you know it. ':(f.dataset.st?'1 serving = '+f.dataset.st+'. ':''))+'Total: '+fmtN(sv*sg)+' g.'}
 function applyPer100(f){if(f.amt)f.amt.value=grams(f);srvNote(f);const tb=f.querySelector('#tlbox');if(!f.dataset.per100){if(f.su){f.su.value='';f.fi.value='';f.sa.value=''}if(tb)tb.innerHTML='';return}const p=JSON.parse(f.dataset.per100),k=grams(f)/100;f.cal.value=Math.round(p.cal*k);f.p.value=r1(p.p*k);f.c.value=r1(p.c*k);f.f.value=r1(p.f*k);
  if(f.su){const g=v=>v==null?'':Math.round(v*k*100)/100;f.su.value=g(p.su);f.fi.value=g(p.fi);f.sa.value=g(p.sa)}
